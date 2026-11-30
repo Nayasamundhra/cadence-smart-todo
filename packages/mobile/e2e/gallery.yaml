@@ -35,9 +35,8 @@ appId: __APP_ID__
       text: 'Swatches'
 - takeScreenshot: ${PREFIX}-light-05-swatches
 
-# Dark: the theme control sits at the top, so scroll back up first.
-- scroll:
-    direction: UP
+# Dark: the theme control sits at the top, so scroll back up first. (`scroll` takes no direction in
+# Maestro, which made the whole file fail to parse; `scrollUntilVisible` does take one.)
 - scrollUntilVisible:
     element:
       id: 'gallery-theme-dark'
