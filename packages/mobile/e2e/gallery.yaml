@@ -21,42 +21,54 @@ appId: __APP_ID__
 - scrollUntilVisible:
     element:
       text: 'Input'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-light-02-input
 - scrollUntilVisible:
     element:
       text: 'Checkbox'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-light-03-checkbox
 - scrollUntilVisible:
     element:
       text: 'Banner'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-light-04-banner
 - scrollUntilVisible:
     element:
       text: 'Swatches'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-light-05-swatches
 
+# The page is long: scrolls get a 90 s timeout (the 20 s default ran out on the way back up in CI),
+# and the long scroll back to the top is fast.
 # Dark: the theme control sits at the top, so scroll back up first. (`scroll` takes no direction in
 # Maestro, which made the whole file fail to parse; `scrollUntilVisible` does take one.)
 - scrollUntilVisible:
     element:
       id: 'gallery-theme-dark'
     direction: UP
+    timeout: 90000
+    speed: 90
 - tapOn:
     id: 'gallery-theme-dark'
 - takeScreenshot: ${PREFIX}-dark-01-top
 - scrollUntilVisible:
     element:
       text: 'Input'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-dark-02-input
 - scrollUntilVisible:
     element:
       text: 'Checkbox'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-dark-03-checkbox
 - scrollUntilVisible:
     element:
       text: 'Banner'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-dark-04-banner
 - scrollUntilVisible:
     element:
       text: 'Swatches'
+    timeout: 90000
 - takeScreenshot: ${PREFIX}-dark-05-swatches
