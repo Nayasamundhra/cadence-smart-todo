@@ -25,7 +25,7 @@ import {
 import { ChevronRight } from '@/design/icons/lucide';
 import { fontFamily, typography, type SwatchKey } from '@/design/tokens';
 import { useTheme } from '@/design/ThemeProvider';
-import { formatDayShort } from '@cadence/shared';
+import { formatDayShort, formatTime12 } from '@cadence/shared';
 import { haptics } from '@/services/haptics';
 import { syncRelativeReminders } from '../taskEdits';
 import {
@@ -106,7 +106,7 @@ export function TaskFormScreen({ task, initial }: TaskFormScreenProps) {
   };
 
   const dueText = form.dateTime.date
-    ? `${formatDayShort(form.dateTime.date, now)}${form.dateTime.time ? ` ${form.dateTime.time}` : ''}`
+    ? `${formatDayShort(form.dateTime.date, now)}${form.dateTime.time ? ` ${formatTime12(form.dateTime.time)}` : ''}`
     : 'No date';
 
   const valueRow = (

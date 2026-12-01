@@ -56,7 +56,7 @@ describe.each(SCHEMES)('QuickAddSheet (%s)', (scheme) => {
     await open({}, scheme);
     await type('Submit report next Friday 5pm !3 #Work @finance');
     expect(screen.getByTestId('qa-chip-date')).toBeTruthy();
-    expect(screen.getByText('Fri 4 Dec 17:00')).toBeTruthy();
+    expect(screen.getByText('Fri 4 Dec 5 PM')).toBeTruthy();
     expect(screen.getByText('High priority')).toBeTruthy();
     expect(screen.getByTestId('qa-chip-tags').props.accessibilityLabel).toBe('@finance');
     expect(screen.getByTestId('qa-destination').props.accessibilityLabel).toBe('Work');

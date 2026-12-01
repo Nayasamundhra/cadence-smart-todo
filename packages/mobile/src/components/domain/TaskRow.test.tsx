@@ -51,7 +51,7 @@ describe('taskMetaItems (doc 02 2.6)', () => {
       { kind: 'due', text: 'Yesterday', overdue: true },
     ]);
     expect(taskMetaItems(item({ due_date: '2026-12-01', due_time: '17:00' }), NOW)).toEqual([
-      { kind: 'due', text: 'Today 17:00', overdue: false },
+      { kind: 'due', text: 'Today 5 PM', overdue: false },
     ]);
   });
 

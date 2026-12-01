@@ -68,17 +68,22 @@ export function dueLabel(t: TaskDates, now: LocalNow): DueLabel | null {
         : diff === -1
           ? 'Yesterday'
           : formatDayShort(t.due_date, now);
-  const time = t.due_time ? normalizeTime(t.due_time) : null;
+  const time = t.due_time && normalizeTime(t.due_time) ? formatTime12(t.due_time) : null;
   return { text: time ? `${dayText} ${time}` : dayText, overdue: isOverdue(t, now) };
 }
 
-function spokenTime(time: string): string {
+/** "5 PM", "5:30 PM": a clock time for people (the stored value stays `HH:mm`). */
+export function formatTime12(time: string): string {
   const t = normalizeTime(time)!;
   const h = Number(t.slice(0, 2));
   const m = t.slice(3, 5);
   const suffix = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return m === '00' ? `${h12} ${suffix}` : `${h12}:${m} ${suffix}`;
+}
+
+function spokenTime(time: string): string {
+  return formatTime12(time);
 }
 
 /** Screen-reader phrase: "due Friday 12 June at 5 PM", "overdue, due yesterday" (doc 02 2.9). */

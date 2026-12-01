@@ -178,7 +178,7 @@ describe('draftChips', () => {
   it('lists date, repeat, priority and tags with where each came from', () => {
     const c = chips(input({ text: 'Gym every monday at 9am !2 @fit' }));
     expect(c.map((x) => [x.kind, x.label, x.source])).toEqual([
-      ['date', 'Mon 7 Dec 09:00', 'parsed'],
+      ['date', 'Mon 7 Dec 9 AM', 'parsed'],
       ['repeat', 'Every week on Mon', 'parsed'],
       ['priority', 'Medium priority', 'parsed'],
       ['tags', '@fit', 'parsed'],

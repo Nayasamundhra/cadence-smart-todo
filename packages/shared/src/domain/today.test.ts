@@ -117,13 +117,13 @@ describe('dueLabel', () => {
   const cases: [string, Partial<TaskDates>, string | null, boolean][] = [
     ['no due date', {}, null, false],
     ['today', { due_date: '2026-12-01' }, 'Today', false],
-    ['today with a time', { due_date: '2026-12-01', due_time: '17:00:00' }, 'Today 17:00', false],
-    ['today, time passed', { due_date: '2026-12-01', due_time: '09:00' }, 'Today 09:00', true],
+    ['today with a time', { due_date: '2026-12-01', due_time: '17:00:00' }, 'Today 5 PM', false],
+    ['today, time passed', { due_date: '2026-12-01', due_time: '09:00' }, 'Today 9 AM', true],
     ['tomorrow', { due_date: '2026-12-02' }, 'Tomorrow', false],
     [
       'tomorrow with a time',
       { due_date: '2026-12-02', due_time: '08:30' },
-      'Tomorrow 08:30',
+      'Tomorrow 8:30 AM',
       false,
     ],
     ['yesterday', { due_date: '2026-11-30' }, 'Yesterday', true],

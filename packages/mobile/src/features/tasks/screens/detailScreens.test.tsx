@@ -202,7 +202,7 @@ describe.each(SCHEMES)('TaskDetailsScreen (%s)', (scheme) => {
     }).value;
     await show(<TaskDetailsScreen id={t.id} />, scheme);
     expect(screen.getByTestId('detail-title').props.defaultValue).toBe('Report');
-    expect(screen.getByLabelText('Due: Fri 4 Dec 17:00')).toBeTruthy();
+    expect(screen.getByLabelText('Due: Fri 4 Dec 5 PM')).toBeTruthy();
     expect(screen.getByLabelText('Priority: High')).toBeTruthy();
     expect(screen.getByTestId('detail-add-planned')).toBeTruthy();
     expect(screen.getByTestId('detail-add-tags')).toBeTruthy();

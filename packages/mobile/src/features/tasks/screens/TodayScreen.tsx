@@ -87,7 +87,7 @@ export function TodayScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} testID="screen-today">
-      <ScreenHeader title={formatDayHeader(now.date)} subtitle={subtitle} display />
+      <ScreenHeader title={formatDayHeader(now.date)} subtitle={subtitle} />
       <TaskList
         testID="today-list"
         entries={entries}
