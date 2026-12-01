@@ -1,5 +1,5 @@
 # Phase 2 task flow: capture, complete with Undo, open, edit, subtask. Works offline (no account needed).
-# NOT YET RUN on a device or simulator: written against the test ids in the code, to be run (and adjusted)
+# First run is in CI (ios-smoke.yml) and on the Android phone; adjust the steps if a run fails.
 # with `maestro test` on the Android phone and by the iOS workflow. See docs/09 section 9.6.
 # __APP_ID__ is replaced with the bundle id by CI, as in smoke.yaml.
 appId: __APP_ID__
@@ -20,7 +20,8 @@ appId: __APP_ID__
 - takeScreenshot: 10-quick-add
 - tapOn:
     id: 'qa-submit'
-- pressKey: back
+- tapOn:
+    point: '50%,8%' # the backdrop above the sheet closes it (works on both platforms)
 
 # The task is planned for today, so it shows on Today. Complete it, then Undo.
 - assertVisible: 'Submit report'
@@ -37,10 +38,11 @@ appId: __APP_ID__
 - tapOn:
     id: 'detail-add-subtask'
 - inputText: 'Draft outline'
-- pressKey: enter
+- pressKey: Enter
 - assertVisible: 'Draft outline'
 - takeScreenshot: 12-details
-- back
+- tapOn:
+    id: 'header-back'
 
 # Browse reaches the lists.
 - tapOn:
@@ -49,7 +51,8 @@ appId: __APP_ID__
     id: 'browse-inbox'
 - assertVisible:
     id: 'screen-inbox'
-- back
+- tapOn:
+    id: 'header-back'
 - tapOn:
     id: 'browse-completed'
 - assertVisible:

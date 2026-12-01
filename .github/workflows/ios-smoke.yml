@@ -108,6 +108,13 @@ jobs:
           sed "s/__APP_ID__/${APP_BUNDLE_ID}/" packages/mobile/e2e/smoke.yaml > maestro-out/smoke.yaml
           maestro --device "$SIM_UDID" test maestro-out/smoke.yaml --test-output-dir maestro-out/results
 
+      # Phase 2: capture, complete with Undo, details, subtask, Browse (offline, no account).
+      - name: Run task flow
+        run: |
+          set -euo pipefail
+          sed "s/__APP_ID__/${APP_BUNDLE_ID}/" packages/mobile/e2e/tasks.yaml > maestro-out/tasks.yaml
+          maestro --device "$SIM_UDID" test maestro-out/tasks.yaml --test-output-dir maestro-out/tasks-results
+
       # Phase 1: the design gallery in light and dark at the default text size, then again with the
       # largest "accessibility-large" Dynamic Type step (about 2x body text) to check nothing truncates.
       - name: Run design gallery flow
