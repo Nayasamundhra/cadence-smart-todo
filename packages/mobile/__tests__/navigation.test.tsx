@@ -20,13 +20,13 @@ describe('navigation skeleton', () => {
   it('opens on Today from the entry route', async () => {
     await renderRouter('./app');
     expect(screen).toHavePathname('/today');
-    expect(screen.getByTestId('screen-today')).toBeTruthy();
+    expect(await screen.findByTestId('screen-today')).toBeTruthy();
   });
 
   it.each(TABS)('reaches $label', async ({ path, testId }) => {
     await renderRouter('./app');
     await testRouter.navigate(path);
     expect(screen).toHavePathname(path);
-    expect(screen.getByTestId(testId)).toBeTruthy();
+    expect(await screen.findByTestId(testId)).toBeTruthy();
   });
 });

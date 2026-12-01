@@ -53,14 +53,20 @@ export interface TestDb {
 }
 
 /** A fresh in-memory database with every migration applied. */
-export async function openTestDb(): Promise<TestDb> {
+/** An in-memory database with NO migrations applied: what `openAppDb` is mocked to return in Jest. */
+export function openUnmigratedDb(): { db: AppDb; raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:');
   const client = {
     prepareSync: (sql: string) => wrap(raw.prepare(sql)),
     execSync: (sql: string) => raw.exec(sql),
     closeSync: () => raw.close(),
   } as unknown as SQLiteDatabase;
-  const db = drizzle(client, { schema }) as unknown as AppDb;
+  return { db: drizzle(client, { schema }) as unknown as AppDb, raw };
+}
+
+/** A fresh in-memory database with every migration applied. */
+export async function openTestDb(): Promise<TestDb> {
+  const { db, raw } = openUnmigratedDb();
   await migrate(db as never, localMigrations as never);
   return { db, raw, close: () => raw.close() };
 }

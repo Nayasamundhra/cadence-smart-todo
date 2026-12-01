@@ -52,3 +52,15 @@ jest.mock('react-native-mmkv', () => ({
     };
   },
 }));
+
+// expo-sqlite is native and cannot load in Jest. The app opens its database in exactly one place; tests get
+// an in-memory SQLite (Node's node:sqlite behind the same client surface) and the real migrations still run.
+jest.mock('@/data/db/open', () => ({
+  DEV_DATABASE_NAME: 'cadence-dev.db',
+  openAppDb: () => jest.requireActual('@/test/memoryDb').openUnmigratedDb().db,
+}));
+
+// expo-crypto is native; tests use Node's crypto for real v4 UUIDs.
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+}));
