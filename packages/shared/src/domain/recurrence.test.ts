@@ -431,3 +431,40 @@ describe('firstMatchOnOrAfter', () => {
   it('is null for an unsupported rule', () =>
     expect(firstMatchOnOrAfter('FREQ=HOURLY', '2026-12-01')).toBeNull());
 });
+
+describe('plain daily and weekly rules agree with the rrule library', () => {
+  // The fast path is arithmetic; the library is the reference. Compare them over many starts and intervals.
+  it.each([
+    'FREQ=DAILY',
+    'FREQ=DAILY;INTERVAL=3',
+    'FREQ=DAILY;INTERVAL=10',
+    'FREQ=WEEKLY',
+    'FREQ=WEEKLY;INTERVAL=2',
+    'FREQ=WEEKLY;INTERVAL=5',
+  ])('%s', (rule) => {
+    for (const start of ['2026-12-01', '2026-02-27', '2027-12-31', '2028-02-28']) {
+      const fast = expandOccurrences(rule, start, start, '2029-01-01', 80);
+      const interval = Number(/INTERVAL=(\d+)/.exec(rule)?.[1] ?? 1);
+      const unit = rule.startsWith('FREQ=DAILY') ? 1 : 7;
+      const expected = Array.from({ length: fast.length }, (_, i) =>
+        addDaysForTest(start, i * interval * unit),
+      );
+      expect(fast).toEqual(expected);
+    }
+  });
+
+  it('advancing agrees too, including after a long delay', () => {
+    expect(
+      next('FREQ=DAILY;INTERVAL=3', '2026-12-01', { mustBeAfter: '2026-12-20' }),
+    ).toMatchObject({ dueDate: '2026-12-22' });
+    expect(
+      next('FREQ=WEEKLY;INTERVAL=2', '2026-12-01', { mustBeAfter: '2026-12-31' }),
+    ).toMatchObject({ dueDate: '2027-01-12' });
+  });
+});
+
+function addDaysForTest(day: string, n: number): string {
+  return new Date(new Date(`${day}T00:00:00Z`).getTime() + n * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}

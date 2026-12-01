@@ -3,6 +3,7 @@ import {
   addDays,
   addMonths,
   compareDays,
+  diffDays,
   fromUtcDate,
   isDateString,
   isoWeekday,
@@ -393,6 +394,15 @@ function clampedDay(year: number, month0: number, target: number): DateString {
  * 28/29 Feb); everything else uses the rrule library.
  */
 function makeStepper(p: Parts, anchor: DateString): (after: DateString) => DateString | null {
+  // Plain every-N-days and every-N-weeks rules are arithmetic: no rrule iteration (a phone expands hundreds
+  // of recurring tasks for the Upcoming screen, and the library costs milliseconds per task).
+  if (isPlainInterval(p) && (p.freq === 'daily' || p.freq === 'weekly')) {
+    const stepDays = (p.freq === 'daily' ? 1 : 7) * p.interval;
+    return (after) => {
+      const diff = diffDays(anchor, after);
+      return diff < 0 ? anchor : addDays(anchor, (Math.floor(diff / stepDays) + 1) * stepDays);
+    };
+  }
   const target = monthlyTargetDay(p, anchor);
   const a = toUtcDate(anchor);
   const monthsPerStep = p.freq === 'yearly' ? 12 * p.interval : p.interval;

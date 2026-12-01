@@ -2,6 +2,7 @@ import { createBootstrap } from './bootstrap';
 import { createCategoriesRepo } from './categories';
 import { createCommentsRepo } from './comments';
 import { createCompletionsRepo } from './completions';
+import { clearSeed, seedTasks } from './devSeed';
 import type { RepoContext } from './context';
 import { createProjectsRepo, createSectionsRepo, createWorkspacesRepo } from './projects';
 import { createRemindersRepo } from './reminders';
@@ -30,6 +31,11 @@ export function createRepositories(ctx: RepoContext) {
     comments: createCommentsRepo(ctx),
     completions: createCompletionsRepo(ctx),
     bootstrap: createBootstrap(ctx),
+    /** Development tools only (the /_dev/seed screen). Never called by product code. */
+    dev: {
+      seedTasks: (count?: number) => seedTasks(ctx, count),
+      clearSeed: () => clearSeed(ctx),
+    },
   };
 }
 
