@@ -91,3 +91,15 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     SwipeDirection: { LEFT: 'left', RIGHT: 'right' },
   };
 });
+
+// The native date/time pickers cannot render in Jest. The iOS component becomes a plain view that keeps its
+// props; the Android dialog opens through a mock that tests can inspect.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: object) => React.createElement(View, props),
+    DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
+  };
+});

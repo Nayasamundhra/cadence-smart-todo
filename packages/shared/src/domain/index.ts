@@ -1,3 +1,4 @@
+export * from './calendarGrid';
 export * from './dates';
 export * from './dueLabel';
 export * from './instants';
