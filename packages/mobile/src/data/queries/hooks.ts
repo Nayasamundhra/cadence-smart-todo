@@ -3,6 +3,7 @@ import { useData } from '../DataProvider';
 import { useLive } from '../useLive';
 import {
   listCategories,
+  getPreferences,
   listProjects,
   listSections,
   listTags,
@@ -141,4 +142,9 @@ export function useCategories() {
 export function useTags() {
   const { db, bus } = useData();
   return useLive(bus, ['tags', 'task_tags'], () => listTags(db));
+}
+
+export function usePreferences() {
+  const { db, bus } = useData();
+  return useLive(bus, ['user_preferences'], () => getPreferences(db));
 }

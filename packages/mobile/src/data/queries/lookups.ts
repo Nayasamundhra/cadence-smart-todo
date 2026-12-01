@@ -88,3 +88,27 @@ export function tagsOfTask(db: AppDb, taskId: string): TagItem[] {
       from task_tags tt join tags g on g.id = tt.tag_id
      where tt.task_id = ${taskId} order by lower(g.name), g.id`) as TagItem[];
 }
+
+export interface PreferencesItem {
+  week_start: 0 | 1 | 6;
+  work_start: string;
+  work_end: string;
+  default_reminder_offset_min: number | null;
+  haptics_enabled: number;
+}
+
+/** The few preferences screens read directly (week start, working hours). Defaults apply before the row exists. */
+export function getPreferences(db: AppDb): PreferencesItem {
+  const row = db.get(
+    sql`select week_start, work_start, work_end, default_reminder_offset_min, haptics_enabled from user_preferences limit 1`,
+  ) as PreferencesItem | undefined;
+  return (
+    row ?? {
+      week_start: 1,
+      work_start: '09:00',
+      work_end: '18:00',
+      default_reminder_offset_min: null,
+      haptics_enabled: 1,
+    }
+  );
+}
