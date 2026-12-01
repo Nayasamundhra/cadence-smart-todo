@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import { TodayScreen } from '@/features/tasks/screens/TodayScreen';
 
-export default function Today() {
-  return <PlaceholderScreen name="Today" />;
-}
+export default TodayScreen;

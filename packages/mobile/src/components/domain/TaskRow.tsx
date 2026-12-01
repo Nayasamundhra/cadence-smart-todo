@@ -37,6 +37,8 @@ export interface TaskRowProps {
   onToggleComplete?: (id: string, complete: boolean) => void;
   onSchedule?: (id: string) => void;
   onDelete?: (id: string) => void;
+  /** Manual-order lists: move up or down one place (the non-drag alternative, doc 02 2.9). */
+  onMove?: (id: string, direction: 'up' | 'down') => void;
   testID?: string;
 }
 
@@ -58,6 +60,7 @@ function TaskRowImpl({
   onToggleComplete,
   onSchedule,
   onDelete,
+  onMove,
   testID,
 }: TaskRowProps) {
   const theme = useTheme();
@@ -166,12 +169,20 @@ function TaskRowImpl({
                 : []),
               ...(onSchedule ? [{ name: 'schedule', label: 'Schedule' }] : []),
               ...(onDelete ? [{ name: 'delete', label: 'Delete' }] : []),
+              ...(onMove
+                ? [
+                    { name: 'moveUp', label: 'Move up' },
+                    { name: 'moveDown', label: 'Move down' },
+                  ]
+                : []),
             ]
       }
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === 'complete') onToggleComplete?.(task.id, !done);
         else if (e.nativeEvent.actionName === 'schedule') onSchedule?.(task.id);
         else if (e.nativeEvent.actionName === 'delete') onDelete?.(task.id);
+        else if (e.nativeEvent.actionName === 'moveUp') onMove?.(task.id, 'up');
+        else if (e.nativeEvent.actionName === 'moveDown') onMove?.(task.id, 'down');
         else onPress(task.id);
       }}
       onPress={() => onPress(task.id)}
@@ -330,5 +341,6 @@ export const TaskRow = memo(
     a.onLongPress === b.onLongPress &&
     a.onToggleComplete === b.onToggleComplete &&
     a.onSchedule === b.onSchedule &&
-    a.onDelete === b.onDelete,
+    a.onDelete === b.onDelete &&
+    a.onMove === b.onMove,
 );

@@ -1,5 +1,8 @@
 import 'react-native-gesture-handler/jestSetup';
 
+// FlashList measures its container natively; this is the library's own Jest support.
+import '@shopify/flash-list/jestSetup';
+
 /**
  * Unit tests must not load the real monitoring/analytics SDKs: they ship ESM + native modules that
  * Jest cannot run, and tests should never send events. Both are mocked at the package boundary.

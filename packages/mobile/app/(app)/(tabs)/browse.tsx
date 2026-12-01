@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import { BrowseScreen } from '@/features/browse/BrowseScreen';
 
-export default function Browse() {
-  return <PlaceholderScreen name="Browse" />;
-}
+export default BrowseScreen;

@@ -166,3 +166,12 @@ export function inboxCount(db: AppDb): number {
   ) as { n: number } | undefined;
   return row?.n ?? 0;
 }
+
+/** Completed tasks finished before `beforeIso`, for "Archive completed older than 30 days". */
+export function completedBefore(db: AppDb, beforeIso: string): TaskItem[] {
+  return query(
+    db,
+    sql`t.parent_task_id is null and t.completed_at is not null and t.completed_at < ${beforeIso} and t.archived_at is null`,
+    sql`t.completed_at desc, t.id`,
+  );
+}

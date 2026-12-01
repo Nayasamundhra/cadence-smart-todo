@@ -28,6 +28,8 @@ export interface DateTimePickerSheetProps {
   weekStart: 0 | 1 | 6;
   /** Hide the repeat and reminder rows (for example when picking only a planned date). */
   dateOnly?: boolean;
+  /** The sheet title; "Due date" by default. */
+  title?: string;
   onApply: (value: DateTimeValue) => void;
   onClose: () => void;
 }
@@ -55,6 +57,7 @@ export function DateTimePickerSheet({
   today,
   weekStart,
   dateOnly = false,
+  title = 'Due date',
   onApply,
   onClose,
 }: DateTimePickerSheetProps) {
@@ -82,7 +85,7 @@ export function DateTimePickerSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Due date"
+      title={title}
       snapPoints={['90%']}
       testID="datetime-picker"
     >
