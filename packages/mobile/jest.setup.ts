@@ -64,3 +64,30 @@ jest.mock('@/data/db/open', () => ({
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
 }));
+
+// ReanimatedSwipeable needs the native worklets runtime. Tests use a plain View that keeps every prop (so
+// tests can call onSwipeableOpen / renderRightActions directly); the gesture itself is checked on a device.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: function Swipeable({
+      children,
+      ref,
+      ...props
+    }: {
+      children?: unknown;
+      ref?: unknown;
+    }) {
+      React.useImperativeHandle(ref, () => ({
+        close: () => undefined,
+        openLeft: () => undefined,
+        openRight: () => undefined,
+        reset: () => undefined,
+      }));
+      return React.createElement(View, props, children);
+    },
+    SwipeDirection: { LEFT: 'left', RIGHT: 'right' },
+  };
+});
