@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useData, useLocalNow } from '@/data/DataProvider';
 import { useDoneToday, useTodayGroups } from '@/data/queries/hooks';
-import { CalendarCheck } from '@/design/icons/lucide';
+import { CalendarCheck, CircleCheck } from '@/design/icons/lucide';
 import { useTheme } from '@/design/ThemeProvider';
 import { useQuickAdd } from '@/features/quick-add/QuickAddProvider';
 import { BulkBar } from '../BulkBar';
@@ -62,6 +62,21 @@ export function TodayScreen() {
   }
 
   const open = overdue.length + today.length;
+  // Everything planned is finished: say so above the Done today section instead of leaving a blank screen.
+  if (open === 0 && done.length > 0) {
+    entries.unshift({
+      kind: 'custom',
+      key: 'all-done',
+      element: (
+        <EmptyState
+          icon={CircleCheck}
+          title="All done for today."
+          message="Nothing left on your list."
+          testID="today-all-done"
+        />
+      ),
+    });
+  }
   const minutes = [...overdue, ...today].reduce((sum, t) => sum + (t.duration_min ?? 0), 0);
   const subtitle =
     open === 0

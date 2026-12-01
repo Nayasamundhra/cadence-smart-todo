@@ -105,6 +105,14 @@ describe.each(SCHEMES)('Today (%s)', (scheme) => {
     expect(screen.getByTestId(`task-${t.id}`)).toBeTruthy();
   });
 
+  it('says everything is done when only finished tasks remain', async () => {
+    const t = repos().tasks.create({ title: 'Done already', due_date: '2026-12-01' }).value;
+    repos().tasks.complete(t.id);
+    await show(<TodayScreen />, scheme);
+    expect(screen.getByTestId('today-all-done')).toBeTruthy();
+    expect(screen.queryByTestId('today-empty')).toBeNull();
+  });
+
   it('expands Done today', async () => {
     const t = repos().tasks.create({ title: 'Done already', due_date: '2026-12-01' }).value;
     repos().tasks.complete(t.id);

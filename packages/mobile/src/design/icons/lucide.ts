@@ -35,6 +35,7 @@ export { default as Layers } from 'lucide-react-native/icons/layers';
 export { default as LayoutGrid } from 'lucide-react-native/icons/layout-grid';
 export { default as ListChecks } from 'lucide-react-native/icons/list-checks';
 export { default as ListPlus } from 'lucide-react-native/icons/list-plus';
+export { default as Maximize2 } from 'lucide-react-native/icons/maximize-2';
 export { default as MessageSquare } from 'lucide-react-native/icons/message-square';
 export { default as Paperclip } from 'lucide-react-native/icons/paperclip';
 export { default as Pencil } from 'lucide-react-native/icons/pencil';

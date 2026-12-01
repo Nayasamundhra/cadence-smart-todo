@@ -18,10 +18,10 @@ import {
   CalendarDays,
   Flag,
   Inbox,
+  Maximize2,
   Repeat,
   Sun,
   Tag,
-  X,
   type LucideIcon,
 } from '@/design/icons/lucide';
 import { fontFamily, typography } from '@/design/tokens';
@@ -167,7 +167,7 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
       visible={visible}
       onClose={onClose}
       title={undefined}
-      snapPoints={['55%']}
+      snapPoints={['75%']}
       testID="quick-add"
     >
       <View style={{ paddingHorizontal: layout.screenPadding, gap: space[3] }}>
@@ -182,7 +182,7 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
             testID="qa-destination"
           />
           <IconButton
-            icon={X}
+            icon={Maximize2}
             accessibilityLabel="Open the full form"
             onPress={expand}
             testID="qa-expand"
@@ -282,20 +282,21 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
         >
           <View style={{ flexDirection: 'row', flex: 1 }}>
             {iconButton(Tag, 'Tags', () => setPicker('tags'), 'qa-tags')}
-            {iconButton(AlarmClock, 'Reminder', () => setPicker('date'), 'qa-reminder')}
-            {iconButton(Repeat, 'Repeat', () => setPicker('date'), 'qa-repeat')}
+            {iconButton(Repeat, 'Repeat and reminders', () => setPicker('date'), 'qa-repeat')}
             {unset('date') &&
               iconButton(CalendarDays, 'Due date', () => setPicker('date'), 'qa-date')}
             {unset('priority') &&
               iconButton(Flag, 'Priority', () => setPicker('priority'), 'qa-priority')}
           </View>
-          <Button
-            label="Add task"
-            size="md"
-            disabled={!canSubmit(draft)}
-            onPress={submit}
-            testID="qa-submit"
-          />
+          <View style={{ marginLeft: space[2] }}>
+            <Button
+              label="Add task"
+              size="md"
+              disabled={!canSubmit(draft)}
+              onPress={submit}
+              testID="qa-submit"
+            />
+          </View>
         </View>
       </View>
 
