@@ -1,6 +1,12 @@
 /** @type {import('jest').Config} */
+const preset = require('jest-expo/jest-preset');
+
 module.exports = {
   preset: 'jest-expo',
+  // fractional-indexing ships ESM only; transform it like the other packages the preset lets through.
+  transformIgnorePatterns: preset.transformIgnorePatterns.map((p) =>
+    p.replace('(?!(.pnpm|', '(?!(.pnpm|fractional-indexing|'),
+  ),
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

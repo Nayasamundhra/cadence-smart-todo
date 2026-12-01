@@ -91,7 +91,11 @@ export default tseslint.config(
 
   // Config files run in Node.
   {
-    files: ['**/*.config.{js,mjs,cjs,ts}', 'packages/mobile/metro.config.js'],
+    files: [
+      '**/*.config.{js,mjs,cjs,ts}',
+      'packages/mobile/metro.config.js',
+      '**/scripts/**/*.{js,mjs,ts}',
+    ],
     languageOptions: { globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },

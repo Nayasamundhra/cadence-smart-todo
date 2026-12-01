@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "db:local:generate": "drizzle-kit generate && node scripts/build-local-migrations.mjs"
   },
   "expo": {
     "install": {
@@ -32,6 +33,7 @@
     "@react-native-community/slider": "5.2.1",
     "@react-native-menu/menu": "^2.3.3",
     "@sentry/react-native": "~8.28.0",
+    "drizzle-orm": "^0.45.4",
     "expo": "~58.0.26",
     "expo-application": "~58.1.2",
     "expo-constants": "~58.0.16",
@@ -43,6 +45,7 @@
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.32",
+    "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
     "expo-updates": "~58.0.22",
     "lucide-react-native": "^1.77.0",
@@ -63,6 +66,7 @@
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
+    "drizzle-kit": "^0.31.11",
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.15",

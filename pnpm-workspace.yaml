@@ -7,3 +7,4 @@ allowBuilds:
   '@parcel/watcher': false # compiles from source only; prebuilt platform packages are used (jest, expo cli)
   dtrace-provider: false # optional native addon for the bunyan logger (via eas-cli)
   protobufjs: false # postinstall only checks its own version scheme (via eas-cli)
+  esbuild: false # prebuilt platform binary is used; the postinstall only validates it (via drizzle-kit)
