@@ -57,6 +57,13 @@ export function createTagsRepo(ctx: RepoContext) {
       });
     },
 
+    /** The ids of the tags on a task. */
+    forTask(taskId: string): string[] {
+      return read(ctx, (r) =>
+        r.where('task_tags', { task_id: taskId }).map((l) => l.tag_id as string),
+      );
+    },
+
     /** How many live tasks carry the tag (shown in the delete confirmation). */
     usage(id: string): number {
       return read(ctx, (r) => r.where('task_tags', { tag_id: id }).length);

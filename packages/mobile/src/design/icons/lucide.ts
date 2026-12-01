@@ -42,6 +42,7 @@ export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Repeat } from 'lucide-react-native/icons/repeat';
 export { default as Search } from 'lucide-react-native/icons/search';
 export { default as SlidersHorizontal } from 'lucide-react-native/icons/sliders-horizontal';
+export { default as Send } from 'lucide-react-native/icons/send';
 export { default as Sun } from 'lucide-react-native/icons/sun';
 export { default as Tag } from 'lucide-react-native/icons/tag';
 export { default as Trash2 } from 'lucide-react-native/icons/trash-2';

@@ -139,6 +139,14 @@ describe('tags', () => {
     ).toEqual([b!.id, c!.id].sort());
   });
 
+  it('lists the tags on a task', () => {
+    const t = newTask();
+    const [a, b] = ['a', 'b'].map((n) => env.repos.tags.create({ name: n }).value);
+    env.repos.tags.setForTask(t.id, [a!.id, b!.id]);
+    expect(env.repos.tags.forTask(t.id).sort()).toEqual([a!.id, b!.id].sort());
+    expect(env.repos.tags.forTask(newTask('other').id)).toEqual([]);
+  });
+
   it('counts usage and removes the tag from its tasks without touching the tasks', () => {
     const t1 = newTask('1');
     const t2 = newTask('2');
