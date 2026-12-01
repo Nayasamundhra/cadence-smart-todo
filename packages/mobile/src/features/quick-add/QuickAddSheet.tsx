@@ -189,39 +189,42 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
           />
         </View>
 
-        <Field
-          key={inputKey}
-          testID="qa-title"
-          accessibilityLabel="Task title"
-          placeholder="What needs doing?"
-          placeholderTextColor={colors.textTertiary}
-          autoFocus
-          multiline
-          maxLength={500}
-          onChangeText={setText}
-          onSubmitEditing={submit}
-          returnKeyType="done"
-          blurOnSubmit={false}
-          style={{
-            fontFamily: fontFamily[body.family],
-            fontSize: body.size,
-            lineHeight: body.lineHeight,
-            color: colors.text,
-            maxHeight: body.lineHeight * 3 + space[2],
-            padding: 0,
-          }}
-        >
-          {segments.map((s, i) => (
-            <Text
-              key={i}
-              variant="bodyStrong"
-              color={s.token ? 'accent' : 'text'}
-              style={s.token ? { backgroundColor: colors.accentSoft } : undefined}
-            >
-              {s.text}
-            </Text>
-          ))}
-        </Field>
+        {/* iOS does not list the multiline title input in its accessibility tree, so UI tests find this wrapper. */}
+        <View testID="qa-title-box">
+          <Field
+            key={inputKey}
+            testID="qa-title"
+            accessibilityLabel="Task title"
+            placeholder="What needs doing?"
+            placeholderTextColor={colors.textTertiary}
+            autoFocus
+            multiline
+            maxLength={500}
+            onChangeText={setText}
+            onSubmitEditing={submit}
+            returnKeyType="done"
+            blurOnSubmit={false}
+            style={{
+              fontFamily: fontFamily[body.family],
+              fontSize: body.size,
+              lineHeight: body.lineHeight,
+              color: colors.text,
+              maxHeight: body.lineHeight * 3 + space[2],
+              padding: 0,
+            }}
+          >
+            {segments.map((s, i) => (
+              <Text
+                key={i}
+                variant="bodyStrong"
+                color={s.token ? 'accent' : 'text'}
+                style={s.token ? { backgroundColor: colors.accentSoft } : undefined}
+              >
+                {s.text}
+              </Text>
+            ))}
+          </Field>
+        </View>
 
         {notesOpen ? (
           <Field

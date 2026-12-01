@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Modal, StyleSheet, View } from 'react-native';
+import { Keyboard, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -52,6 +53,16 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
   // The library's own keyboard handling does nothing inside a Modal on Android (the keyboard covered
   // the sheet), so the sheet is lifted by the keyboard height explicitly.
   const keyboardHeight = useKeyboardHeight();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Percent snap points are relative to the whole window, so with the keyboard up a tall sheet would run
+  // under the status bar (seen on iOS). Turn them into pixels and keep the top below the safe area.
+  const maxSheetHeight = windowHeight - keyboardHeight - insets.top - space[3];
+  const fittedSnapPoints = snapPoints?.map((p) =>
+    typeof p === 'string' && p.endsWith('%')
+      ? Math.min((parseFloat(p) / 100) * windowHeight, maxSheetHeight)
+      : p,
+  );
   const ref = useRef<BottomSheet>(null);
   // Stays mounted while the close animation runs, then unmounts.
   const [mounted, setMounted] = useState(visible);
@@ -117,8 +128,8 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
         <BottomSheet
           ref={ref}
           index={0}
-          {...(snapPoints
-            ? { snapPoints, enableDynamicSizing: false }
+          {...(fittedSnapPoints
+            ? { snapPoints: fittedSnapPoints, enableDynamicSizing: false }
             : { enableDynamicSizing: true })}
           enablePanDownToClose
           bottomInset={keyboardHeight}

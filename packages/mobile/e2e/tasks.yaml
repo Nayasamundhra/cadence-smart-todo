@@ -13,7 +13,13 @@ appId: __APP_ID__
 - tapOn:
     id: 'fab'
 - assertVisible:
-    id: 'qa-title'
+    id: 'qa-title-box'
+# iOS shows a one-time "swipe to type" intro over the keyboard on a fresh simulator: dismiss it if present.
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
 - inputText: 'Submit report friday !3'
 - assertVisible:
     id: 'qa-chip-priority'
