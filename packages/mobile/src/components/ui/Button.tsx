@@ -77,7 +77,8 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          height: controls.buttonHeight[size],
+          // minHeight, not height: at large OS text sizes the label grows and must not be clipped.
+          minHeight: controls.buttonHeight[size],
           minWidth: controls.buttonHeight[size],
           paddingHorizontal: theme.space[size === 'sm' ? 3 : 5],
           borderRadius: theme.radius.md,

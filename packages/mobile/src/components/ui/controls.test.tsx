@@ -55,7 +55,7 @@ describe.each(SCHEMES)('controls in the %s theme', (scheme) => {
       ['sm', 36],
     ] as const)('size %s is %i high', async (size, height) => {
       await renderThemed(<Button label="Go" size={size} />, scheme);
-      expect(screen.getByRole('button', { name: 'Go' })).toHaveStyle({ height });
+      expect(screen.getByRole('button', { name: 'Go' })).toHaveStyle({ minHeight: height });
     });
 
     it('does not fire when disabled and reports the state', async () => {

@@ -11,6 +11,19 @@
     "test": "jest",
     "doctor": "expo-doctor"
   },
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "@sentry/react-native",
+        "expo-dev-client",
+        "expo-file-system",
+        "expo-router",
+        "expo-updates",
+        "jest-expo"
+      ]
+    }
+  },
   "dependencies": {
     "@cadence/shared": "workspace:*",
     "@expo-google-fonts/instrument-serif": "^0.4.1",
