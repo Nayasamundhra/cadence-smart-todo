@@ -47,12 +47,7 @@ describe('advanceRecurrence, fixed schedule', () => {
     ],
     ['monthly on the 15th', 'FREQ=MONTHLY;BYMONTHDAY=15', '2026-12-15', '2027-01-15'],
     ['monthly (plain) keeps the day', 'FREQ=MONTHLY', '2026-12-10', '2027-01-10'],
-    [
-      'monthly on the 31st skips short months (RFC 5545)',
-      'FREQ=MONTHLY',
-      '2026-01-31',
-      '2026-03-31',
-    ],
+    ['monthly on the 31st clamps to 28 Feb', 'FREQ=MONTHLY', '2026-01-31', '2026-02-28'],
     [
       'monthly on the last day, 28-day February',
       'FREQ=MONTHLY;BYMONTHDAY=-1',
@@ -75,7 +70,25 @@ describe('advanceRecurrence, fixed schedule', () => {
     ['2nd Tuesday of the month', 'FREQ=MONTHLY;BYDAY=2TU', '2026-12-08', '2027-01-12'],
     ['last Friday of the month', 'FREQ=MONTHLY;BYDAY=-1FR', '2026-12-25', '2027-01-29'],
     ['yearly', 'FREQ=YEARLY', '2026-12-01', '2027-12-01'],
-    ['yearly on 29 Feb waits for the next leap year', 'FREQ=YEARLY', '2028-02-29', '2032-02-29'],
+    ['yearly on 29 Feb clamps to 28 Feb', 'FREQ=YEARLY', '2028-02-29', '2029-02-28'],
+    [
+      'monthly on the 31st clamps to 30 Apr',
+      'FREQ=MONTHLY;BYMONTHDAY=31',
+      '2026-03-31',
+      '2026-04-30',
+    ],
+    [
+      'monthly on the 31st returns to 31 May',
+      'FREQ=MONTHLY;BYMONTHDAY=31',
+      '2026-04-30',
+      '2026-05-31',
+    ],
+    [
+      'monthly on the 30th clamps to 28/29 Feb',
+      'FREQ=MONTHLY;BYMONTHDAY=30',
+      '2028-01-30',
+      '2028-02-29',
+    ],
     ['every 2 years', 'FREQ=YEARLY;INTERVAL=2', '2026-12-01', '2028-12-01'],
   ];
   it.each(cases)('%s', (_name, rrule, due, expected) => {
@@ -100,6 +113,15 @@ describe('advanceRecurrence, fixed schedule', () => {
       rrule: 'FREQ=DAILY', mode: 'schedule', dueDate: '2026-12-01', completedOn: '2026-12-09',
     }); // prettier-ignore
     expect(r).toMatchObject({ done: false, dueDate: '2026-12-02' });
+  });
+});
+
+describe('advanceRecurrence, month-end pinning', () => {
+  it('pins a plain monthly rule to its day so 31 Jan, 28 Feb, 31 Mar', () => {
+    const a = next('FREQ=MONTHLY', '2026-01-31');
+    expect(a).toEqual({ done: false, dueDate: '2026-02-28', rrule: 'FREQ=MONTHLY;BYMONTHDAY=31' });
+    const b = next('FREQ=MONTHLY;BYMONTHDAY=31', '2026-02-28');
+    expect(b).toMatchObject({ dueDate: '2026-03-31' });
   });
 });
 

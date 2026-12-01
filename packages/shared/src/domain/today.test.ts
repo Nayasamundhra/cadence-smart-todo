@@ -68,7 +68,11 @@ describe('todayBucket', () => {
       { planned_date: '2026-11-30', due_date: '2026-12-08' },
       'upcoming',
     ],
-    ['planned yesterday, nothing else', { planned_date: '2026-11-30' }, 'none'],
+    [
+      'planned yesterday, nothing else: the plan slipped',
+      { planned_date: '2026-11-30' },
+      'overdue',
+    ],
     ['no dates', {}, 'none'],
     ['completed', { due_date: '2026-12-01', completed_at: '2026-12-01T08:00:00Z' }, 'none'],
     ['archived', { due_date: '2026-12-01', archived_at: '2026-12-01T08:00:00Z' }, 'none'],

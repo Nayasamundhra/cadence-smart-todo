@@ -22,9 +22,10 @@ import {
  * COUNT means "occurrences remaining, including the one the task is currently due on". This code counts
  * it down on every advance and never lets the rrule library count, so the due date can be edited freely.
  *
- * Month-end: a plain monthly rule on the 29th-31st follows RFC 5545 and skips months that lack the day;
- * "last day of the month" (`BYMONTHDAY=-1`) never skips. In `completion` mode plain monthly/yearly rules
- * are date arithmetic that clamps to the end of a short month instead.
+ * Month-end (decided by the product owner): a monthly rule on the 29th-31st clamps instead of skipping, so
+ * the 31st fires on 30 Apr and on 28/29 Feb; yearly 29 Feb fires on 28 Feb in common years. A plain monthly
+ * rule is pinned to its day (BYMONTHDAY) on its first advance so a clamped month does not drag later ones.
+ * "Last day of the month" (`BYMONTHDAY=-1`) is also available.
  */
 
 // ---------------------------------------------------------------------------------------------------
@@ -373,6 +374,47 @@ function firstAfter(rule: RRule, after: DateString): DateString | null {
   return d ? fromUtcDate(d) : null;
 }
 
+/** The day of month a monthly day rule targets (plain monthly uses the anchor's day), else null. */
+function monthlyTargetDay(p: Parts, anchor: DateString): number | null {
+  if (p.freq !== 'monthly' || p.byday.length > 0 || p.bymonthday === -1) return null;
+  return p.bymonthday ?? Number(anchor.slice(8, 10));
+}
+
+/** The target day clamped to the length of the month: the 31st becomes the 30th, or 28/29 in February. */
+function clampedDay(year: number, month0: number, target: number): DateString {
+  const last = new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
+  return fromUtcDate(new Date(Date.UTC(year, month0, Math.min(target, last))));
+}
+
+/**
+ * "Next occurrence strictly after a day" for a rule anchored at `anchor`. Monthly day rules and yearly
+ * rules clamp to the end of a short month instead of skipping it (a rule on the 31st fires on 30 Apr and
+ * 28/29 Feb); everything else uses the rrule library.
+ */
+function makeStepper(p: Parts, anchor: DateString): (after: DateString) => DateString | null {
+  const target = monthlyTargetDay(p, anchor);
+  const a = toUtcDate(anchor);
+  const monthsPerStep = p.freq === 'yearly' ? 12 * p.interval : p.interval;
+  if (target === null && p.freq !== 'yearly') {
+    const rule = libRule(p, anchor);
+    return (after) => firstAfter(rule, after);
+  }
+  const dayTarget = target ?? a.getUTCDate();
+  const monthTarget = p.freq === 'yearly' ? a.getUTCMonth() : null;
+  const baseIndex = a.getUTCFullYear() * 12 + (monthTarget ?? a.getUTCMonth());
+  return (after) => {
+    const f = toUtcDate(after);
+    const fIndex = f.getUTCFullYear() * 12 + f.getUTCMonth();
+    let k = Math.max(0, Math.floor((fIndex - baseIndex) / monthsPerStep) - 1);
+    for (let guard = 0; guard < 6; guard++, k++) {
+      const idx = baseIndex + k * monthsPerStep;
+      const day = clampedDay(Math.floor(idx / 12), idx % 12, dayTarget);
+      if (compareDays(day, after) > 0 && compareDays(day, anchor) >= 0) return day;
+    }
+    return null;
+  };
+}
+
 function isPlainInterval(p: Parts): boolean {
   return p.byday.length === 0 && p.bymonthday === null;
 }
@@ -400,21 +442,30 @@ export interface AdvanceInput {
   /** The local calendar day the user completed it. Used by `completion` mode. */
   completedOn: DateString;
   /**
-   * Skip occurrences that are not after this day (pass today to avoid advancing into the past after a
-   * long delay). Skipped occurrences use up COUNT. Only applies to `schedule` mode. Default: none.
+   * Skip occurrences that are not after this day. Repositories always pass today (decided by the product
+   * owner): completing a task that is days overdue advances to the first occurrence after today. Skipped
+   * occurrences use up COUNT. Only applies to `schedule` mode.
    */
   mustBeAfter?: DateString;
 }
 
 /** The canonical rule string with COUNT set to `remaining` (or the original UNTIL / no end). */
-function ruleWithRemaining(p: Parts, remaining: number | null): string {
+function ruleWithRemaining(
+  p: Parts,
+  remaining: number | null,
+  pinDay: number | null = null,
+): string {
   const end: RecurrenceEnd =
     remaining !== null
       ? { kind: 'count', count: remaining }
       : p.until !== null
         ? { kind: 'until', date: p.until }
         : { kind: 'never' };
-  return buildRRule({ ...partsToRecurrence(p), end });
+  const rec = partsToRecurrence(p);
+  // Pin a plain monthly rule to its day so a clamped month (28 Feb) does not drag later months with it.
+  if (pinDay !== null && p.freq === 'monthly' && !rec.monthly)
+    rec.monthly = { kind: 'day', day: pinDay };
+  return buildRRule({ ...rec, end });
 }
 
 /**
@@ -437,26 +488,30 @@ export function advanceRecurrence(input: AdvanceInput): AdvanceResult {
   if (input.mode === 'completion') {
     next = isPlainInterval(p)
       ? stepFrom(p, input.completedOn)
-      : firstAfter(libRule(p, input.completedOn), input.completedOn);
+      : makeStepper(p, input.completedOn)(input.completedOn);
   } else {
     const floor =
       input.mustBeAfter && compareDays(input.mustBeAfter, input.dueDate) > 0
         ? input.mustBeAfter
         : null;
-    const rule = libRule(p, input.dueDate);
-    next = firstAfter(rule, input.dueDate);
+    const step = makeStepper(p, input.dueDate);
+    next = step(input.dueDate);
     // Skip forward over missed occurrences, each one using up COUNT.
     while (next && floor && compareDays(next, floor) <= 0) {
       if (remaining !== null) {
         if (remaining <= 1) return { done: true };
         remaining -= 1;
       }
-      next = firstAfter(rule, next);
+      next = step(next);
     }
   }
 
   if (next === null || (p.until !== null && compareDays(next, p.until) > 0)) return { done: true };
-  return { done: false, dueDate: next, rrule: ruleWithRemaining(p, remaining) };
+  return {
+    done: false,
+    dueDate: next,
+    rrule: ruleWithRemaining(p, remaining, monthlyTargetDay(p, input.dueDate)),
+  };
 }
 
 /**
@@ -472,7 +527,7 @@ export function expandOccurrences(
 ): DateString[] {
   const p = parseParts(rrule);
   if (!p) return [];
-  const rule = libRule(p, dueDate);
+  const step = makeStepper(p, dueDate);
   const out: DateString[] = [];
   let remaining = p.count ?? Number.POSITIVE_INFINITY;
   let cur: DateString | null = dueDate;
@@ -480,7 +535,7 @@ export function expandOccurrences(
     if (p.until !== null && compareDays(cur, p.until) > 0) break;
     if (compareDays(cur, from) >= 0) out.push(cur);
     remaining -= 1;
-    cur = firstAfter(rule, cur);
+    cur = step(cur);
   }
   return out;
 }

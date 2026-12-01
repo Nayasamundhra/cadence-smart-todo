@@ -40,6 +40,10 @@ export function todayBucket(t: TaskDates, now: LocalNow): TodayBucket {
   if (!isOpen(t)) return 'none';
   if (isOverdue(t, now)) return 'overdue';
   if (t.planned_date === now.date || t.due_date === now.date) return 'today';
+  // Planned for a past day with no deadline: the plan slipped, so it is shown as overdue (owner decision).
+  if (t.due_date === null && t.planned_date !== null && compareDays(t.planned_date, now.date) < 0) {
+    return 'overdue';
+  }
   const later = (d: DateString | null) => d !== null && compareDays(d, now.date) > 0;
   if (later(t.due_date) || later(t.planned_date)) return 'upcoming';
   return 'none';
