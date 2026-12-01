@@ -165,3 +165,4 @@ export type CreateSectionInput = z.input<typeof createSectionInput>;
 export type CreateWorkspaceInput = z.input<typeof createWorkspaceInput>;
 export type CreateCategoryInput = z.input<typeof createCategoryInput>;
 export type CreateTagInput = z.input<typeof createTagInput>;
+export type CreateCommentInput = z.input<typeof createCommentInput>;

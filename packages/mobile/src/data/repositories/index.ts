@@ -1,0 +1,36 @@
+import { createBootstrap } from './bootstrap';
+import { createCategoriesRepo } from './categories';
+import { createCommentsRepo } from './comments';
+import { createCompletionsRepo } from './completions';
+import type { RepoContext } from './context';
+import { createProjectsRepo, createSectionsRepo, createWorkspacesRepo } from './projects';
+import { createRemindersRepo } from './reminders';
+import { createSubtasksRepo } from './subtasks';
+import { createTagsRepo } from './tags';
+import { createTasksRepo } from './tasks';
+
+export * from './context';
+export type { Undo } from './recorder';
+export type { Result } from './tasks';
+
+/**
+ * All repositories for one database and user. They are the only code that mutates SQLite (CLAUDE.md
+ * rule 1): screens call these, never the database.
+ */
+export function createRepositories(ctx: RepoContext) {
+  return {
+    tasks: createTasksRepo(ctx),
+    subtasks: createSubtasksRepo(ctx),
+    tags: createTagsRepo(ctx),
+    categories: createCategoriesRepo(ctx),
+    workspaces: createWorkspacesRepo(ctx),
+    projects: createProjectsRepo(ctx),
+    sections: createSectionsRepo(ctx),
+    reminders: createRemindersRepo(ctx),
+    comments: createCommentsRepo(ctx),
+    completions: createCompletionsRepo(ctx),
+    bootstrap: createBootstrap(ctx),
+  };
+}
+
+export type Repositories = ReturnType<typeof createRepositories>;
