@@ -1,0 +1,86 @@
+/**
+ * Compares the synced-table registry (packages/shared/src/sync/tables.ts) with the columns of the local
+ * Supabase database, so the SQL migrations and the registry cannot drift (doc 05 5.4).
+ * Run after `pnpm db:start`:  pnpm db:check-registry
+ */
+import { execFileSync } from 'node:child_process';
+import {
+  SERVER_ONLY_COLUMNS,
+  SYNCED_TABLE_NAMES,
+  TABLES,
+} from '../packages/shared/src/sync/tables.ts';
+
+const container = process.env.SUPABASE_DB_CONTAINER ?? 'supabase_db_cadence';
+const sql = `select table_name, column_name, data_type, udt_name, is_nullable
+  from information_schema.columns where table_schema = 'public' order by 1, ordinal_position`;
+const out = execFileSync(
+  'docker',
+  ['exec', container, 'psql', '-U', 'postgres', '-At', '-F', '|', '-c', sql],
+  {
+    encoding: 'utf8',
+  },
+);
+
+const toType = (dataType: string, udt: string): string => {
+  if (dataType === 'ARRAY')
+    return (
+      { _text: 'text[]', _int2: 'integer[]', _int4: 'integer[]', _time: 'time[]' }[udt] ??
+      `${udt}[]`
+    );
+  const map: Record<string, string> = {
+    uuid: 'uuid',
+    text: 'text',
+    integer: 'integer',
+    smallint: 'integer',
+    bigint: 'integer',
+    boolean: 'boolean',
+    date: 'date',
+    'time without time zone': 'time',
+    'timestamp with time zone': 'timestamptz',
+    jsonb: 'json',
+  };
+  return map[dataType] ?? dataType;
+};
+
+const db = new Map<string, Map<string, { type: string; nullable: boolean }>>();
+for (const line of out.trim().split('\n')) {
+  const [table, column, dataType, udt, nullable] = line.split('|') as [
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  if (!db.has(table)) db.set(table, new Map());
+  db.get(table)!.set(column, { type: toType(dataType, udt), nullable: nullable === 'YES' });
+}
+
+const problems: string[] = [];
+for (const table of SYNCED_TABLE_NAMES) {
+  const cols = db.get(table);
+  if (!cols) {
+    problems.push(`${table}: missing in the database`);
+    continue;
+  }
+  const serverOnly = new Set(SERVER_ONLY_COLUMNS[table] ?? []);
+  for (const [name, def] of Object.entries(TABLES[table].columns)) {
+    const actual = cols.get(name);
+    if (!actual) problems.push(`${table}.${name}: in the registry but not in the database`);
+    else if (actual.type !== def.type)
+      problems.push(`${table}.${name}: registry ${def.type}, database ${actual.type}`);
+    else if (actual.nullable !== def.nullable)
+      problems.push(
+        `${table}.${name}: nullable registry ${def.nullable}, database ${actual.nullable}`,
+      );
+  }
+  for (const name of cols.keys()) {
+    if (!(name in TABLES[table].columns) && !serverOnly.has(name))
+      problems.push(`${table}.${name}: in the database but not in the registry`);
+  }
+}
+
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}
+console.log(`Registry matches the database (${SYNCED_TABLE_NAMES.length} tables).`);

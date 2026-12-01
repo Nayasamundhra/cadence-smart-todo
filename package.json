@@ -20,6 +20,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
+    "db:check-registry": "node scripts/check-registry-against-db.ts",
     "db:status": "supabase status",
     "functions:serve": "supabase functions serve",
     "ci": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
