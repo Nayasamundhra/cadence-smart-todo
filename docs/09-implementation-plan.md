@@ -179,3 +179,36 @@ Decided by the product owner (17 Nov 2026):
   placeholder bundle identifier (`com.example.cadence`) for development builds. The final name and
   bundle identifier **must be set before the first store submission in Phase 10**, because a bundle
   identifier cannot be changed once an app is published.
+
+## 9.6 Phase 2 report (1 Dec 2026)
+
+Status: **code complete and tested; on-device verification outstanding.** Evidence below was produced locally on
+Windows (Node 24, local Supabase on Docker, Jest and Vitest). Nothing has been pushed, no CI run or build was started.
+
+| DoD item | Result |
+| -------- | ------ |
+| Migrations for all R1 tables with RLS, pgTAP isolation | 34 tables applied cleanly; `supabase test db`: 3 files, 224 assertions pass; breaking RLS on purpose fails 9 of them |
+| Shared Zod schemas and table registry | 19 synced tables; registry = Zod row schemas = Drizzle schema (tests); `pnpm db:check-registry` matches the live DB and catches drift |
+| Drizzle local schema and migrations | Generated, applied in tests and in the app gate; `expo export` bundles Android and iOS |
+| Repositories for tasks, subtasks, tags, categories, projects, sections, workspaces, reminders, comments, completions | All implemented; 119 repository tests in 5 suites; 99 to 100 % line coverage per file (target 90 %) |
+| `shared/domain` (recurrence, Today rules, due labels) | 381 Vitest tests, including DST, month-end, both recurrence modes, end conditions |
+| Domain components and screens 9 to 17 (no AI entry points) | Built; component, screen, parser and query tests (632 Jest tests outside the repositories, light and dark themes). Exceptions listed in doc 03 section 3.11 |
+| Quick add with the on-device parser | 177 table-driven phrases pass (target 150), 97 % line coverage |
+| Swipe actions, bulk mode, undo | Built and tested with mocked gestures; the gestures themselves are **not verified on a device** |
+| Drag-reorder spike and decision | **Not done on a device.** Provisional decision and the open questions are in doc 04 section 4.14; Move up / Move down ships meanwhile |
+| Create, edit, complete, reopen, duplicate, archive, delete, reorder tasks and subtasks, set recurrence, correct next occurrences, with no network and no account | Covered by repository and screen tests against a real SQLite database; the dev bypass needs no account. **Not yet run on the phone or simulator** |
+| Parser table tests, pgTAP, repository tests | Pass (above) |
+| 5,000-task seed scrolls smoothly (subjective) | **Not yet checked by a person.** Measured instead: every list query on 5,000 tasks takes 1 to 25 ms in Node SQLite, Upcoming 98 ms (it was 637 ms before the recurrence fast path). Scroll smoothness needs the phone: open `/_dev/seed` |
+| Global DoD: Maestro flows green on both platforms, iOS screenshots reviewed | **Not met.** `e2e/tasks.yaml` is written but not run; the iOS workflow was not started (needs your OK) |
+| Typecheck, lint, format, all tests | Clean; Jest 905 tests in 27 suites (mobile) and Vitest 381 tests in 10 files (shared) |
+| No new secret in the repo | None added |
+| Docs updated for deviations | Docs 01 (1.6), 02 (2.12), 03 (3.11), 04 (4.14), 05 (5.6), CLAUDE.md |
+
+Not verified on a real device or simulator, and so not yet proven: swipe and long-press feel, the new sheets with the
+keyboard (including a sheet inside a sheet), highlighted token text inside the title input, the native time pickers,
+reduce motion, 200 % font scale, drag, scroll smoothness at 5,000 tasks, and everything on iOS ("not yet verified on
+a real iPhone" applies to all of it).
+
+Known gaps carried to later phases: no sync (Phase 3), no time blocks or Plan section (5), no scheduler or reminder
+delivery (6), no habits or goals rows (7), no AI entry points (9), attachments and Recently deleted screen (10),
+Browse is a minimal link list (4).

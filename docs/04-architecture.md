@@ -526,3 +526,43 @@ minutes on private repositories; check current GitHub pricing and keep iOS jobs 
 - **Sharing (R3):** ownership is `user_id` today; adding `project_members` and switching RLS on
   project-scoped tables to a membership check is additive. The sync pull would then scope by membership.
 - **Web app (R3):** `packages/shared` and the server are client-agnostic.
+
+## 4.14 Implementation notes (Phase 2)
+
+- **Write path.** `data/repositories/recorder.ts`: every repository function runs in one transaction that
+  validates the finished row with the shared row schema, writes SQLite and appends the outbox mutation, then
+  calls `onCommitted(tables)`. The recorder remembers the inverse of each step, so every function returns an
+  `undo()` (an insert is undone by a delete, an update by the old values, a delete by a re-insert).
+- **Outbox rules the sync engine (Phase 3) must respect.**
+  - An update merges into the previous entry only when that entry is the last in the outbox, is for the same row,
+    has no guard, and **has `attempts = 0`**. Merging into an entry that may be in flight would lose the edit once
+    that send is acknowledged.
+  - A delete of a row whose insert was never attempted (`attempts = 0`) cancels the row's entries, unless another
+    pending entry mentions the row.
+  - **The engine must increment `attempts` before it sends a batch**, or the two rules above are unsafe.
+  - Reminders of a deleted task are kept (so Restore loses nothing); the Phase 6 scheduler and safety-net job
+    must skip reminders whose task is deleted or completed.
+- **Live queries.** `useLive(bus, tables, run, deps)` runs the query synchronously on the first render (no loading
+  state for local data) and again when the repositories' `onCommitted` hook (later also the sync engine) reports a
+  change to one of its tables. The native SQLite change listener is not used. List queries are one SQL statement
+  with subquery counts (`data/queries/tasks.ts`).
+- **Dev bypass.** Until sign-in exists (Phase 3) the app opens `cadence-dev.db` (`data/db/open.ts`) for user
+  `DEV_USER_ID`, and seeds a Personal workspace, the six categories and default preferences.
+- **Tests run real SQL.** Jest cannot load `expo-sqlite`, so `src/test/memoryDb.ts` implements the client surface the
+  Drizzle driver calls on top of Node's `node:sqlite`; the generated migrations apply to it. `openAppDb` is mocked
+  to the same database in `jest.setup.ts`. This proves SQL, transactions and constraints, not `expo-sqlite` itself.
+- **Drag-and-drop decision (provisional).** Candidates checked on 1 Dec 2026 (registry metadata only, not on a
+  device): `react-native-reanimated-dnd` 2.0.0 (updated Mar 2026; peers RN >= 0.80, Gesture Handler >= 2.28,
+  Reanimated >= 4.2, Worklets >= 0.7, all met by this project), `react-native-draggable-flatlist` 4.0.3 (last
+  updated May 2025, built on `FlatList`), `react-native-sortables` 1.10.1 (updated Sep 2026). **Phase 2 ships
+  without drag**: every reorderable list has Move up / Move down (task rows, subtasks) as accessibility actions
+  and menu items, which doc 02 2.9 requires anyway. Preferred next step: try `react-native-reanimated-dnd` on the
+  Inbox with the 5,000-task seed on the Android phone, and keep our own `Sortable` for the board's cross-column drag
+  (Phase 4). Two questions only a device answers: does it hold 60 fps, and does it work inside a virtualised
+  `FlashList` with thousands of rows.
+- **Timers and clocks.** "Now" is `useLocalNow()` (refreshes every 30 s and on foreground), built from the device
+  clock and the profile time zone (`services/timeZone.ts`, device zone until the profile exists).
+- **Bundle size.** The Android release bundle grew from 7.8 MB (Phase 1) to 9.7 MB with the data layer, parser,
+  recurrence and list libraries (`expo export`, both platforms bundle).
+- **Native modules added in Phase 2** (a development build made earlier will not start until rebuilt):
+  `expo-sqlite`, `expo-crypto`, `@react-native-community/datetimepicker`.

@@ -196,3 +196,21 @@ Detailed behaviour is in `07-ai-system.md`.
 | NF-06 | WCAG 2.1 AA contrast for text, 44×44 pt minimum touch targets, full screen-reader labelling, Dynamic Type up to 200 % without loss of function |
 | NF-07 | No secret or privileged credential in the app bundle                                                                                           |
 | NF-08 | AI features degrade gracefully: when offline, over quota or erroring, the manual path is always available                                      |
+
+## 1.6 Decisions made during the build
+
+Answered by the product owner while building Phase 2, where the blueprint was silent (1 Dec 2026). Each is covered
+by tests in `packages/shared` or `packages/mobile/src/nlp`.
+
+| Topic | Decision |
+| ----- | -------- |
+| Completing a recurring task that is overdue (T-08) | The task advances to the **first occurrence after today**, not the day after the occurrence completed. Skipped occurrences use up a COUNT. |
+| Monthly rules on the 29th to 31st (T-07) | The rule **clamps to the last day of a short month** (31st: 28/29 Feb, 30 Apr) instead of skipping it. A plain "monthly" rule is pinned to its day (`BYMONTHDAY`) on the first advance so a clamped month does not drag later ones. Yearly 29 Feb falls on 28 Feb in common years. "Last day of the month" (`BYMONTHDAY=-1`) is also available. |
+| Open task planned for a past day, no deadline | Counts as **Overdue** (its plan slipped). A task whose deadline has passed is Overdue even when planned for today (principle 6). |
+| `due_at` for a date-only task | The **end of that day** (23:59 local), so ordering works; relative reminders still need a due time. |
+| Nonexistent or repeated local time (daylight saving) | A time in the spring-forward gap moves **forward** by the gap (02:30 becomes 03:30); a time that happens twice takes its **first** occurrence. |
+| "Next Friday" in quick add | The coming Friday (the first one after today); "this Friday" and a bare "Friday" include today. Not yet confirmed by the product owner. |
+| "at 5" with no am/pm | 1 to 6 means the afternoon; 7 to 11 stay as typed. Not yet confirmed by the product owner. |
+| Numeric dates such as 5/12 | **Not recognised** (they mean different days in different countries); they stay in the title. |
+| Priority words in quick add | Only "low/medium/high/urgent priority" and "priority high" style phrases, not a bare "urgent" or "high" (too common in titles). `!1` to `!4` always work. |
+| Scheduling a task (swipe, bulk) | Sets `planned_date`, never `due_date` (principle 6). |

@@ -361,3 +361,23 @@ Where the build deviates from, or fills a gap in, the sections above, and why.
 - **Lint.** CLAUDE.md rule 5 is now enforced beyond hex colours: raw `fontSize`, `lineHeight`, `gap`,
   `padding*`, `margin*`, `border*Radius` and `duration` numbers are errors in `app/`, `features/` and
   `components/` (except `components/ui`, which implements the tokens and still may not contain hex).
+
+## 2.12 Implementation notes (Phase 2)
+
+- **Domain components built:** `TaskRow` (swipe right completes, swipe left reveals Schedule and Delete, long press starts
+  bulk mode, the same three plus Move up / Move down as accessibility actions, a virtual variant for later occurrences
+  of recurring tasks), `SubtaskRow`, `PriorityPicker`, `ProjectPicker`, `TagPicker`, `RecurrencePicker`,
+  `DateTimePickerSheet` (with `MonthGrid` and a platform `TimeField`), `ChoiceSheet`, `WeekStrip`, `Fab`, `TaskList`
+  (FlashList). `QuickAddSheet` lives in `features/quick-add`.
+- **TaskRow.** The row is one accessibility element (label as in 2.9), so its checkbox is not separately focusable
+  for screen readers; Complete is an accessibility action instead. The row-collapse animation after completion
+  (2.5) is not built; the row leaves the list when the data changes. Overdue is shown as the word "Overdue" plus the
+  date, in the danger colour.
+- **Quick-add title** uses the `bodyStrong` token (16/500), not the blueprint's 19 pt, because 19 is not in the type
+  scale and screens may not use raw sizes.
+- **Time picker** uses the native control on each platform (`@react-native-community/datetimepicker` 9: inline compact
+  on iOS, the system dialog on Android) behind one `TimeField` interface in `TimeField.ios.tsx` / `.android.tsx`.
+- **FAB** is 56 high, accent, 16 from the edge, above the tab bar on tab screens.
+- **Not verified on a device:** swipe feel and thresholds, bottom-sheet and keyboard behaviour with the new sheets
+  (including a sheet opened from inside a sheet), the coloured token spans inside the title input, the native time
+  pickers, and 200 % font scale on the new screens. Component tests run in Jest only.

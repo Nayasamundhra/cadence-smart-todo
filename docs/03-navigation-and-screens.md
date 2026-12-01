@@ -391,3 +391,25 @@ task details), Assistant (history | conversation). All other screens centre at m
    → accept two → tasks appear linked to the goal and in Inbox/project.
 10. **Offline:** airplane mode → add, edit, complete tasks (cloud-off icon in header) → reconnect →
     icon shows syncing then disappears; second device reflects the changes.
+
+## 3.11 Implementation notes (Phase 2)
+
+Screens 9 to 17 are built. These items of their specs are deliberately not there yet, or differ:
+
+- **Today (9).** No Plan section (time blocks, Phase 5), no habits row (Phase 7), no suggestion card or "Reschedule
+  all" (AI, Phase 9), no avatar, bell or `SyncIndicator` (Phases 3 and 10), no pull-to-refresh (nothing to refresh until
+  sync). Overdue and Done today collapse with a Hide / Show action.
+- **Quick add (14).** The title shows recognised tokens in accent text inside the input; **tapping a token to turn it
+  back into text is done with the chip's remove button** (a chip per recognised value), because tapping inside a text
+  input is unreliable. Not built: the mic (Phase 9) and "Parse with AI" (Phase 9). Reminder and Repeat buttons both open
+  the date sheet, which holds the reminder presets and the repeat row.
+- **Task details (15).** No Goal row (Phase 7), no Attachments (Phase 10), no "Break down with AI" / "Suggest subtasks",
+  and no "Convert to project" (not built; ask before adding). Comments can be added and deleted; editing a comment is
+  possible in the repository but has no UI yet.
+- **Form (16).** Local state plus the shared schema, not `react-hook-form` (the form is small). No Links card (goal and
+  milestone, Phase 7).
+- **Subtasks (17).** Reordering by Move up / Move down, no drag handle yet (see 4.14). No "Suggest with AI".
+- **Upcoming (12).** Dragging a task onto another day header is not built; use the swipe Schedule action.
+- **Browse.** Only the entry links to Inbox, Today, Upcoming, All tasks and Completed. Workspaces, projects, saved views
+  and search are Phase 4.
+- **Dev tools.** `/_dev/seed` (development builds only) adds or removes 5,000 fake tasks.

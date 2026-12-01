@@ -1,0 +1,57 @@
+# Phase 2 task flow: capture, complete with Undo, open, edit, subtask. Works offline (no account needed).
+# NOT YET RUN on a device or simulator: written against the test ids in the code, to be run (and adjusted)
+# with `maestro test` on the Android phone and by the iOS workflow. See docs/09 section 9.6.
+# __APP_ID__ is replaced with the bundle id by CI, as in smoke.yaml.
+appId: __APP_ID__
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: 'screen-today'
+
+# Quick add from Today: type a task with a priority token, add it, close the sheet.
+- tapOn:
+    id: 'fab'
+- assertVisible:
+    id: 'qa-title'
+- inputText: 'Submit report friday !3'
+- assertVisible:
+    id: 'qa-chip-priority'
+- takeScreenshot: 10-quick-add
+- tapOn:
+    id: 'qa-submit'
+- pressKey: back
+
+# The task is planned for today, so it shows on Today. Complete it, then Undo.
+- assertVisible: 'Submit report'
+- tapOn: 'Complete Submit report'
+- assertVisible: 'Undo'
+- takeScreenshot: 11-completed-snackbar
+- tapOn: 'Undo'
+- assertVisible: 'Submit report'
+
+# Open details and add a subtask.
+- tapOn: 'Submit report'
+- assertVisible:
+    id: 'screen-task-details'
+- tapOn:
+    id: 'detail-add-subtask'
+- inputText: 'Draft outline'
+- pressKey: enter
+- assertVisible: 'Draft outline'
+- takeScreenshot: 12-details
+- back
+
+# Browse reaches the lists.
+- tapOn:
+    id: 'tab-browse'
+- tapOn:
+    id: 'browse-inbox'
+- assertVisible:
+    id: 'screen-inbox'
+- back
+- tapOn:
+    id: 'browse-completed'
+- assertVisible:
+    id: 'screen-completed'
+- takeScreenshot: 13-completed

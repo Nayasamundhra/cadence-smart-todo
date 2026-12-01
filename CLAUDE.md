@@ -56,6 +56,10 @@ Run from the repo root unless stated. Package manager is pnpm (version pinned in
 | Local Supabase up / down        | `pnpm db:start` / `pnpm db:stop` (needs Docker Desktop; first start downloads several GB of images)    |
 | Reset local DB (apply migrations) | `pnpm db:reset`                                                                                      |
 | Serve Edge Functions            | `pnpm functions:serve`                                                                                 |
+| pgTAP tests (RLS, constraints)  | `pnpm db:test` (needs `pnpm db:start`)                                                                 |
+| Registry vs live DB columns     | `pnpm db:check-registry` (needs `pnpm db:start`)                                                       |
+| Regenerate on-device migrations | `cd packages/mobile && pnpm db:local:generate` after editing `src/data/db/schema.ts`                   |
+| 5,000-task dev seed             | Open `<scheme>://_dev/seed` in a development build (not in production)                                 |
 | E2E smoke flow (Maestro)        | `packages/mobile/e2e/smoke.yaml`; run in CI by `.github/workflows/ios-smoke.yml` (iOS Simulator)       |
 | Design gallery flow (Maestro)   | `packages/mobile/e2e/gallery.yaml` (light + dark screenshots); also run by `ios-smoke.yml`              |
 | Design gallery (dev builds)     | Open the deep link `<scheme>://_dev/gallery`; the theme control at the top switches System/Light/Dark |
@@ -100,4 +104,21 @@ Notes that save time:
   MMKV). The first `renderRouter` in `__tests__/navigation.test.tsx` imports the whole route tree, hence its
   60 s timeout. Use `renderThemed(ui, scheme)` from `src/test/renderThemed.tsx` for themed components.
 - Windows: a Python script that rewrites a file writes CRLF and reads UTF-8 as cp1252. Use the editor
-  tools, or pass `newline=''` and `encoding='utf-8'`.
+  tools, or pass `newline=''` and `encoding='utf-8'`. Also: when a script or heredoc writes regular
+  expressions or doubled backslashes into a file, check the file afterwards. A `\b` can become a backspace
+  character and `\\d` can lose a backslash. Prefer the Edit and Write tools for such text. Windows file names
+  are case-insensitive, so two files that differ only by case (`timeField.ts` and `TimeField.tsx`) collide.
+- Phase 2 data layer: screens read through the hooks in `src/data/queries/hooks.ts` (`useLive`, which re-runs
+  on the repositories' `onCommitted` hook) and write only through `useRepos()` (rule 1). Row ids and mutation
+  ids come from `RepoContext.newId`. Every repository function returns `{ value, undo }`.
+- Phase 2 tests: `src/test/repoEnv.ts` (`createEnv`: in-memory SQLite with the real migrations, movable clock,
+  counter ids, outbox view) for repositories; `src/test/renderWithData.tsx` (`createDataHarness`,
+  `renderWithData`) for components and screens. Jest runs real SQL through `node:sqlite` (see doc 04 4.14),
+  mocks `expo-sqlite` at `@/data/db/open`, and mocks `ReanimatedSwipeable`, `datetimepicker` and `expo-crypto`
+  in `jest.setup.ts`. In Testing Library 14 `fireEvent` is async: always `await` it. Accessible rows group
+  their children, so query the row's checkbox with `getByLabelText`, not `getByRole(..., { name })`.
+- Quick add: the parser is `src/nlp/parser.ts` (177 phrases in `parser.test.ts`); how typed text, picker
+  choices and screen context combine is `features/quick-add/quickAddState.ts`. Product decisions on dates are
+  in doc 01 section 1.6; do not change them without asking.
+- New native modules in Phase 2 (`expo-sqlite`, `expo-crypto`, `@react-native-community/datetimepicker`): rebuild
+  the development build before running on a device.
