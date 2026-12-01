@@ -4,6 +4,7 @@ import {
   buildRRule,
   describeRecurrence,
   expandOccurrences,
+  firstMatchOnOrAfter,
   isSupportedRRule,
   parseRecurrence,
   RECURRENCE_PRESETS,
@@ -401,4 +402,32 @@ describe('expandOccurrences', () => {
   it('returns nothing for an unsupported rule', () => {
     expect(expandOccurrences('FREQ=HOURLY', '2026-12-01', '2026-12-01', '2026-12-31')).toEqual([]);
   });
+});
+
+describe('firstMatchOnOrAfter', () => {
+  it.each([
+    ['plain rule starts today', 'FREQ=DAILY', '2026-12-01', '2026-12-01'],
+    ['weekday today', 'FREQ=WEEKLY;BYDAY=TU', '2026-12-01', '2026-12-01'],
+    ['weekday later this week', 'FREQ=WEEKLY;BYDAY=MO,TH', '2026-12-01', '2026-12-03'],
+    [
+      'every other Monday said on a Monday is today',
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO',
+      '2026-12-07',
+      '2026-12-07',
+    ],
+    [
+      'every other Monday said on a Tuesday is the next Monday',
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO',
+      '2026-12-01',
+      '2026-12-07',
+    ],
+    ['monthly day later this month', 'FREQ=MONTHLY;BYMONTHDAY=15', '2026-12-01', '2026-12-15'],
+    ['monthly day already passed', 'FREQ=MONTHLY;BYMONTHDAY=15', '2026-12-16', '2027-01-15'],
+    ['monthly 31st in a 30-day month', 'FREQ=MONTHLY;BYMONTHDAY=31', '2026-11-05', '2026-11-30'],
+    ['2nd Tuesday', 'FREQ=MONTHLY;BYDAY=2TU', '2026-12-01', '2026-12-08'],
+    ['last Friday', 'FREQ=MONTHLY;BYDAY=-1FR', '2026-12-01', '2026-12-25'],
+    ['last day', 'FREQ=MONTHLY;BYMONTHDAY=-1', '2026-12-01', '2026-12-31'],
+  ])('%s', (_n, rule, day, expected) => expect(firstMatchOnOrAfter(rule, day)).toBe(expected));
+  it('is null for an unsupported rule', () =>
+    expect(firstMatchOnOrAfter('FREQ=HOURLY', '2026-12-01')).toBeNull());
 });

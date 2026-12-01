@@ -5,6 +5,7 @@ import {
   compareDays,
   fromUtcDate,
   isDateString,
+  isoWeekday,
   toUtcDate,
   type DateString,
 } from './dates';
@@ -538,4 +539,24 @@ export function expandOccurrences(
     cur = step(cur);
   }
   return out;
+}
+
+/**
+ * The first day on or after `day` that the rule produces, treating `day` as the start of the series. For a
+ * plain rule (every N days/weeks/months/years) that is `day` itself; with weekdays, a monthly day or an nth
+ * weekday it is the first matching day. Null when the rule is unsupported or never matches.
+ */
+export function firstMatchOnOrAfter(rrule: string, day: DateString): DateString | null {
+  const p = parseParts(rrule);
+  if (!p) return null;
+  if (isPlainInterval(p)) return day;
+  if (p.freq === 'weekly') {
+    // The next listed weekday, whatever the interval: the series is counted from that day.
+    const wanted = new Set(p.byday.map((d) => d.weekday));
+    for (let i = 0; i < 7; i++) {
+      const candidate = addDays(day, i);
+      if (wanted.has(isoWeekday(candidate))) return candidate;
+    }
+  }
+  return makeStepper(p, day)(addDays(day, -1));
 }
