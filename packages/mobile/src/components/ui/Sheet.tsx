@@ -83,6 +83,13 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
     onClose();
   }, [onClose]);
 
+  // The library keeps the old height when the snap points change (the keyboard opening changes them), so
+  // snap again. Seen on iOS: the sheet stayed under the status bar until something else re-rendered it.
+  const fittedKey = fittedSnapPoints?.join(',');
+  useEffect(() => {
+    if (visible && fittedKey) ref.current?.snapToIndex(0);
+  }, [visible, fittedKey]);
+
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop

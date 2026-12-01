@@ -27,7 +27,7 @@ appId: __APP_ID__
 - tapOn:
     id: 'qa-submit'
 - tapOn:
-    point: '50%,8%' # the backdrop above the sheet closes it (works on both platforms)
+    point: '50%,3%' # the backdrop above the sheet closes it (works on both platforms)
 
 # The task is planned for today, so it shows on Today. Complete it, then Undo.
 - assertVisible: 'Submit report'
