@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AccessibilityInfo, TextInput, View, type TextInputProps } from 'react-native';
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { DateTimePickerSheet, type DateTimeValue } from '@/components/domain/DateTimePickerSheet';
 import { PriorityPicker } from '@/components/domain/PriorityPicker';
 import { ProjectPicker } from '@/components/domain/ProjectPicker';
@@ -9,7 +8,6 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { IconButton } from '@/components/ui/IconButton';
 import { Sheet } from '@/components/ui/Sheet';
-import { useInSheet } from '@/components/ui/sheetContext';
 import { Text } from '@/components/ui/Text';
 import { useData, useLocalNow } from '@/data/DataProvider';
 import { useProjects, usePreferences } from '@/data/queries/hooks';
@@ -50,10 +48,9 @@ export interface QuickAddSheetProps {
   onExpand: (draft: FormDraft) => void;
 }
 
-/** A text input that uses the bottom-sheet-aware field inside a sheet (keyboard handling), a plain one elsewhere. */
+/** A plain text input; the Sheet handles the keyboard itself (see Sheet.tsx and Input.tsx). */
 function Field(props: TextInputProps) {
-  const Component = (useInSheet() ? BottomSheetTextInput : TextInput) as typeof TextInput;
-  return <Component {...props} />;
+  return <TextInput {...props} />;
 }
 
 const EMPTY_DATE: DateTimeValue = { date: null, time: null, recurrence: null, reminderOffsets: [] };

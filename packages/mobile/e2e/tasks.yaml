@@ -26,8 +26,10 @@ appId: __APP_ID__
 - takeScreenshot: 10-quick-add
 - tapOn:
     id: 'qa-submit'
-- tapOn:
-    point: '50%,3%' # the backdrop above the sheet closes it (works on both platforms)
+- swipe:
+    start: '50%,8%' # drag the sheet down by its handle to close it (works on both platforms)
+    end: '50%,75%'
+    duration: 400
 
 # The task is planned for today, so it shows on Today. Complete it, then Undo.
 - assertVisible: 'Submit report'
