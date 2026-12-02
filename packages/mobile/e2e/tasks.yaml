@@ -32,15 +32,15 @@ appId: __APP_ID__
     duration: 400
 
 # The task is planned for today, so it shows on Today. Complete it, then Undo.
-- assertVisible: 'Submit report'
+- assertVisible: 'Submit report.*' # the row's label is a whole sentence, so match its start
 - tapOn: 'Complete Submit report'
 - assertVisible: 'Undo'
 - takeScreenshot: 11-completed-snackbar
 - tapOn: 'Undo'
-- assertVisible: 'Submit report'
+- assertVisible: 'Submit report.*' # the row's label is a whole sentence, so match its start
 
 # Open details and add a subtask.
-- tapOn: 'Submit report'
+- tapOn: 'Submit report.*'
 - assertVisible:
     id: 'screen-task-details'
 - tapOn:
