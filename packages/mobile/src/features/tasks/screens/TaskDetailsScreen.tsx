@@ -259,6 +259,8 @@ export function TaskDetailsScreen({ id }: { id: string }) {
         }
       />
       <ScrollView
+        // iOS: scroll the focused field above the keyboard (Android resizes the window instead).
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: layout.screenPadding,

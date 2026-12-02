@@ -171,6 +171,8 @@ export function TaskFormScreen({ task, initial }: TaskFormScreenProps) {
         }
       />
       <ScrollView
+        // iOS: scroll the focused field above the keyboard (Android resizes the window instead).
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: layout.screenPadding, gap: space[3] }}
       >

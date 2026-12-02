@@ -55,7 +55,7 @@ export function SegmentedControl<T extends string>({
               {
                 borderRadius: radius.sm - space[1] / 2,
                 backgroundColor: selected ? colors.surface : 'transparent',
-                paddingHorizontal: space[3],
+                paddingHorizontal: space[1],
               },
             ]}
           >
@@ -63,6 +63,10 @@ export function SegmentedControl<T extends string>({
               variant={selected ? 'bodyStrong' : 'callout'}
               color={selected ? 'text' : 'textSecondary'}
               numberOfLines={1}
+              // At 200% text a label such as "System" no longer fits a third of the track: shrink it a little
+              // instead of cutting it off (doc 02 section 2.3: nothing essential truncates).
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
             >
               {option.label}
             </Text>
