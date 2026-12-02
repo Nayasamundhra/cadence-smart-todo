@@ -378,6 +378,7 @@ Where the build deviates from, or fills a gap in, the sections above, and why.
 - **Time picker** uses the native control on each platform (`@react-native-community/datetimepicker` 9: inline compact
   on iOS, the system dialog on Android) behind one `TimeField` interface in `TimeField.ios.tsx` / `.android.tsx`.
 - **FAB** is 56 high, accent, 16 from the edge, above the tab bar on tab screens.
-- **Not verified on a device:** swipe feel and thresholds, bottom-sheet and keyboard behaviour with the new sheets
-  (including a sheet opened from inside a sheet), the coloured token spans inside the title input, the native time
-  pickers, and 200 % font scale on the new screens. Component tests run in Jest only.
+- **Device checks (see doc 09 section 9.6):** sheets with the keyboard verified on an Android phone and the iOS Simulator
+  (single sheet only); not verified: swipe feel and thresholds, a sheet opened from inside a sheet, the coloured token
+  spans on a real iPhone, the native time pickers, and 200 % font scale on the new screens. Component tests run in
+  Jest. The Today date uses the sans title font, not the display serif (changed on request, 2 Dec).

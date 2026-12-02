@@ -180,10 +180,12 @@ Decided by the product owner (17 Nov 2026):
   bundle identifier **must be set before the first store submission in Phase 10**, because a bundle
   identifier cannot be changed once an app is published.
 
-## 9.6 Phase 2 report (1 Dec 2026)
+## 9.6 Phase 2 report (1 to 2 Dec 2026)
 
-Status: **code complete and tested; on-device verification outstanding.** Evidence below was produced locally on
-Windows (Node 24, local Supabase on Docker, Jest and Vitest). Nothing has been pushed, no CI run or build was started.
+Status: **code complete and tested; partly verified on devices.** Local evidence was produced on Windows (Node 24, local
+Supabase on Docker, Jest and Vitest). On 1 Dec the app was run by hand on one Android phone (development build, USB).
+On 2 Dec the Maestro task flow passed on the iOS Simulator (iPhone 16e, iOS 26.2) in CI, after fixes listed below.
+The Maestro flow has not been run on Android. Gestures, drag and a release build have not been checked on any device.
 
 | DoD item | Result |
 | -------- | ------ |
@@ -196,18 +198,26 @@ Windows (Node 24, local Supabase on Docker, Jest and Vitest). Nothing has been p
 | Quick add with the on-device parser | 177 table-driven phrases pass (target 150), 97 % line coverage |
 | Swipe actions, bulk mode, undo | Built and tested with mocked gestures; the gestures themselves are **not verified on a device** |
 | Drag-reorder spike and decision | **Not done on a device.** Provisional decision and the open questions are in doc 04 section 4.14; Move up / Move down ships meanwhile |
-| Create, edit, complete, reopen, duplicate, archive, delete, reorder tasks and subtasks, set recurrence, correct next occurrences, with no network and no account | Covered by repository and screen tests against a real SQLite database; the dev bypass needs no account. **Not yet run on the phone or simulator** |
+| Create, edit, complete, reopen, duplicate, archive, delete, reorder tasks and subtasks, set recurrence, correct next occurrences, with no network and no account | Covered by repository and screen tests against a real SQLite database; the dev bypass needs no account. Android phone by hand: create (quick add), complete, Undo, details. iOS Simulator (Maestro): quick add with date, priority and today chips, complete, Undo, details, add subtask, Browse to Inbox and Completed. Edit form, recurrence, duplicate, archive, delete and reorder are **not run on a device** |
 | Parser table tests, pgTAP, repository tests | Pass (above) |
-| 5,000-task seed scrolls smoothly (subjective) | **Not yet checked by a person.** Measured instead: every list query on 5,000 tasks takes 1 to 25 ms in Node SQLite, Upcoming 98 ms (it was 637 ms before the recurrence fast path). Scroll smoothness needs the phone: open `/_dev/seed` |
-| Global DoD: Maestro flows green on both platforms, iOS screenshots reviewed | **Not met.** `e2e/tasks.yaml` is written but not run; the iOS workflow was not started (needs your OK) |
+| 5,000-task seed scrolls smoothly (subjective) | Android dev build, 5,000 tasks: p95 frame time 40 ms, 25.7 % janky frames (a dev build, not release), one blank flash after a fast fling, seeding took about 21 s. Not judged on a release build. Measured in Node SQLite: every list query on 5,000 tasks takes 1 to 25 ms in Node SQLite, Upcoming 98 ms (it was 637 ms before the recurrence fast path). |
+| Global DoD: Maestro flows green on both platforms, iOS screenshots reviewed | **Partly met.** iOS: smoke, task flow and design gallery (light, dark, large text) green in `ios-smoke.yml` on 2 Dec; screenshots reviewed. Android: Maestro not run (CLI not installed here) |
 | Typecheck, lint, format, all tests | Clean; Jest 905 tests in 27 suites (mobile) and Vitest 381 tests in 10 files (shared) |
 | No new secret in the repo | None added |
 | Docs updated for deviations | Docs 01 (1.6), 02 (2.12), 03 (3.11), 04 (4.14), 05 (5.6), CLAUDE.md |
 
-Not verified on a real device or simulator, and so not yet proven: swipe and long-press feel, the new sheets with the
-keyboard (including a sheet inside a sheet), highlighted token text inside the title input, the native time pickers,
-reduce motion, 200 % font scale, drag, scroll smoothness at 5,000 tasks, and everything on iOS ("not yet verified on
-a real iPhone" applies to all of it).
+Found and fixed on devices: quick-add toolbar clipped (Android); the Today screen had no message when only finished
+tasks remained; on iOS the quick-add sheet ran under the status bar because it was lifted by the keyboard twice (the
+sheet lifts itself, so inputs in sheets are now plain TextInputs); times now read "5 PM" instead of "17:00"; the Today
+date uses the sans title font (this overrides doc 02 section 2.3). Maestro on iOS: the multiline title input is not in
+the accessibility tree (tests use the wrapper id `qa-title-box`); text matches must cover the whole accessibility label
+(`Submit report.*`); the Undo snackbar lasts 5 s and the iOS driver needs 2 to 4 s per lookup, so tap Undo without a
+slow assert first; iOS shows a one-time swipe-typing intro to dismiss.
+
+Still not verified on any device: swipe and long-press feel, a sheet opened inside a sheet with the keyboard, the time
+pickers, reduce motion, drag, 200 % font scale on the new screens, and the task screens on a real iPhone (only the
+Simulator was used). Observed on the iOS Simulator: with the keyboard open the task details screen does not scroll the
+subtask field into view (it is covered), and at the largest text size the gallery theme control shows "Sys...".
 
 Known gaps carried to later phases: no sync (Phase 3), no time blocks or Plan section (5), no scheduler or reminder
 delivery (6), no habits or goals rows (7), no AI entry points (9), attachments and Recently deleted screen (10),

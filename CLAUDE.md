@@ -86,6 +86,9 @@ Notes that save time:
   `adb shell am start -a android.intent.action.VIEW -d "exp+cadence://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"`.
 - iOS: `.github/workflows/ios-smoke.yml` is started by hand (Actions, Run workflow) or nightly; a push
   does not trigger it. Maestro taps tabs by `id` (`tab-<name>`), not by text.
+  Maestro on iOS: text must match the whole accessibility label (a task row is a sentence, so use `Title.*`); the
+  multiline quick-add title is not in the accessibility tree (use `qa-title-box`); a snackbar lasts 5 s and each
+  lookup takes 2 to 4 s, so tap Undo without asserting first; dismiss the one-time swipe-typing "Continue" intro.
 - Design system (Phase 1): tokens, `ThemeProvider` and `useTheme()` live in `src/design`; primitives in
   `src/components/ui`. Import icons through `src/design/icons/lucide.ts` (add the icon there), never from
   the `lucide-react-native` barrel: Metro does not tree-shake and the barrel adds about 2.5 MB. Jest maps
