@@ -34,7 +34,9 @@ appId: __APP_ID__
 # The task is planned for today, so it shows on Today. Complete it, then Undo.
 - assertVisible: 'Submit report.*' # the row's label is a whole sentence, so match its start
 - tapOn: 'Complete Submit report'
-- assertVisible: 'Undo'
+# The snackbar lives 5 s (doc 02) and the iOS driver needs 2 to 4 s per lookup, so do not assert first:
+# tapOn waits for 'Undo' itself. (An earlier assert + tap took longer than 5 s, the bar expired before the
+# tap landed, and the task stayed completed.)
 - takeScreenshot: 11-completed-snackbar
 - tapOn: 'Undo'
 - assertVisible: 'Submit report.*' # the row's label is a whole sentence, so match its start
