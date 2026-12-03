@@ -217,8 +217,10 @@ slow assert first; iOS shows a one-time swipe-typing intro to dismiss.
 
 Still not verified on any device: swipe and long-press feel, a sheet opened inside a sheet with the keyboard, the time
 pickers, reduce motion, drag, 200 % font scale on the new screens, and the task screens on a real iPhone (only the
-Simulator was used). Observed on the iOS Simulator: with the keyboard open the task details screen does not scroll the
-subtask field into view (it is covered), and at the largest text size the gallery theme control shows "Sys...".
+Simulator was used). On the iOS Simulator (3 Dec) the theme control now shows "System" in full at the largest text size. On task
+details the keyboard covered the subtask field: `automaticallyAdjustKeyboardInsets` fixed the first focus, but after
+an add the field moved down a row and was covered again, so the screen now scrolls it back into view after each add
+(not yet confirmed on iOS: needs another `ios-smoke` run).
 
 Known gaps carried to later phases: no sync (Phase 3), no time blocks or Plan section (5), no scheduler or reminder
 delivery (6), no habits or goals rows (7), no AI entry points (9), attachments and Recently deleted screen (10),

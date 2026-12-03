@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { dueLabel, formatDayShort, localNowAt } from '@cadence/shared';
 import { type Choice, ChoiceSheet } from '@/components/domain/ChoiceSheet';
@@ -60,6 +67,18 @@ export function TaskDetailsScreen({ id }: { id: string }) {
   const categories = useCategories();
   const [picker, setPicker] = useState<Picker>(null);
   const [subtaskText, setSubtaskText] = useState('');
+  // Adding a subtask pushes the input one row down, under the keyboard on iOS. Remember where the section
+  // and the input are, and scroll the input back up when it moves after an add.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const subtaskSectionY = useRef(0);
+  const justAddedSubtask = useRef(false);
+  const { height: windowHeight } = useWindowDimensions();
+  const keepSubtaskInputVisible = (e: LayoutChangeEvent) => {
+    if (!justAddedSubtask.current) return;
+    justAddedSubtask.current = false;
+    const y = subtaskSectionY.current + e.nativeEvent.layout.y;
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - windowHeight * 0.3), animated: true });
+  };
   const [comment, setComment] = useState('');
 
   if (!task) {
@@ -214,6 +233,7 @@ export function TaskDetailsScreen({ id }: { id: string }) {
   const addSubtask = () => {
     const text = subtaskText.trim();
     if (!text) return;
+    justAddedSubtask.current = true;
     repos.subtasks.addMany(id, text);
     setSubtaskText('');
   };
@@ -259,6 +279,7 @@ export function TaskDetailsScreen({ id }: { id: string }) {
         }
       />
       <ScrollView
+        ref={scrollRef}
         // iOS: scroll the focused field above the keyboard (Android resizes the window instead).
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -349,7 +370,12 @@ export function TaskDetailsScreen({ id }: { id: string }) {
         </View>
 
         {task.parent_task_id === null && (
-          <View style={{ gap: space[1] }}>
+          <View
+            style={{ gap: space[1] }}
+            onLayout={(e) => {
+              subtaskSectionY.current = e.nativeEvent.layout.y;
+            }}
+          >
             <View
               style={{
                 flexDirection: 'row',
@@ -386,6 +412,7 @@ export function TaskDetailsScreen({ id }: { id: string }) {
             ))}
             <TextInput
               testID="detail-add-subtask"
+              onLayout={keepSubtaskInputVisible}
               accessibilityLabel="Add subtask"
               placeholder="Add subtask"
               placeholderTextColor={colors.textTertiary}
