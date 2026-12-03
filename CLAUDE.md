@@ -89,6 +89,11 @@ Notes that save time:
   Maestro on iOS: text must match the whole accessibility label (a task row is a sentence, so use `Title.*`); the
   multiline quick-add title is not in the accessibility tree (use `qa-title-box`); a snackbar lasts 5 s and each
   lookup takes 2 to 4 s, so tap Undo without asserting first; dismiss the one-time swipe-typing "Continue" intro.
+- Maestro on the Android phone (USB): needs JDK 17 and the Maestro CLI (`maestro-install\maestro\bin` on Windows) on PATH,
+  the phone unlocked with Do Not Disturb on (a call overlay broke a run), and a release-style APK from the `preview`
+  profile (`eas build --platform android --profile preview`; a dev build opens the dev launcher instead of the app).
+  Run `maestro --device <serial> test tasks.yaml` after replacing `__APP_ID__` with the bundle id. The seed screen
+  also exists in that build: with the app running, `adb shell am start -a android.intent.action.VIEW -d cadence://_dev/seed`.
 - Design system (Phase 1): tokens, `ThemeProvider` and `useTheme()` live in `src/design`; primitives in
   `src/components/ui`. Import icons through `src/design/icons/lucide.ts` (add the icon there), never from
   the `lucide-react-native` barrel: Metro does not tree-shake and the barrel adds about 2.5 MB. Jest maps

@@ -182,10 +182,11 @@ Decided by the product owner (17 Nov 2026):
 
 ## 9.6 Phase 2 report (1 to 2 Dec 2026)
 
-Status: **code complete and tested; partly verified on devices.** Local evidence was produced on Windows (Node 24, local
+Status: **code complete and tested; verified on one Android phone and the iOS Simulator, with gaps listed below.** Local evidence was produced on Windows (Node 24, local
 Supabase on Docker, Jest and Vitest). On 1 Dec the app was run by hand on one Android phone (development build, USB).
 On 2 Dec the Maestro task flow passed on the iOS Simulator (iPhone 16e, iOS 26.2) in CI, after fixes listed below.
-The Maestro flow has not been run on Android. Gestures, drag and a release build have not been checked on any device.
+On 3 Dec the same task flow passed on the phone (Samsung SM-G990E, Android 16) on a release-style EAS `preview` APK, with
+Maestro 2.13.0 run from this PC. Gestures and drag have not been checked on any device.
 
 | DoD item | Result |
 | -------- | ------ |
@@ -200,8 +201,8 @@ The Maestro flow has not been run on Android. Gestures, drag and a release build
 | Drag-reorder spike and decision | **Not done on a device.** Provisional decision and the open questions are in doc 04 section 4.14; Move up / Move down ships meanwhile |
 | Create, edit, complete, reopen, duplicate, archive, delete, reorder tasks and subtasks, set recurrence, correct next occurrences, with no network and no account | Covered by repository and screen tests against a real SQLite database; the dev bypass needs no account. Android phone by hand: create (quick add), complete, Undo, details. iOS Simulator (Maestro): quick add with date, priority and today chips, complete, Undo, details, add subtask, Browse to Inbox and Completed. Edit form, recurrence, duplicate, archive, delete and reorder are **not run on a device** |
 | Parser table tests, pgTAP, repository tests | Pass (above) |
-| 5,000-task seed scrolls smoothly (subjective) | Android dev build, 5,000 tasks: p95 frame time 40 ms, 25.7 % janky frames (a dev build, not release), one blank flash after a fast fling, seeding took about 21 s. Not judged on a release build. Measured in Node SQLite: every list query on 5,000 tasks takes 1 to 25 ms in Node SQLite, Upcoming 98 ms (it was 637 ms before the recurrence fast path). |
-| Global DoD: Maestro flows green on both platforms, iOS screenshots reviewed | **Partly met.** iOS: smoke, task flow and design gallery (light, dark, large text) green in `ios-smoke.yml` on 2 Dec; screenshots reviewed. Android: Maestro not run (CLI not installed here) |
+| 5,000-task seed scrolls smoothly (subjective) | Android release-style (`preview`) build, 5,000 tasks and 1,427 subtasks, All tasks, 12 up and 6 down flings by `adb input swipe`: 1,329 frames, 1 janky (0.08 %), frame time p50 10 ms, p95 14 ms, p99 16 ms; seeding took 6.6 s. (The earlier dev build gave p95 40 ms, 25.7 % janky, seeding 21 s.) Scrolling was not judged by a person, and only the All tasks list was measured. Measured in Node SQLite: every list query on 5,000 tasks takes 1 to 25 ms in Node SQLite, Upcoming 98 ms (it was 637 ms before the recurrence fast path). |
+| Global DoD: Maestro flows green on both platforms, iOS screenshots reviewed | **Met for the task flow on both platforms.** iOS: smoke, task flow and design gallery (light, dark, large text) green in `ios-smoke.yml` on 2 Dec; screenshots reviewed. Android: task flow (`e2e/tasks.yaml`, 33 steps) green on the phone on 3 Dec; the smoke and gallery flows were not run on Android |
 | Typecheck, lint, format, all tests | Clean; Jest 905 tests in 27 suites (mobile) and Vitest 381 tests in 10 files (shared) |
 | No new secret in the repo | None added |
 | Docs updated for deviations | Docs 01 (1.6), 02 (2.12), 03 (3.11), 04 (4.14), 05 (5.6), CLAUDE.md |
