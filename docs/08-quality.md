@@ -128,7 +128,8 @@ are added to the table registry, server whitelist and local schema in one PR. En
 | `EXPO_PUBLIC_API_BASE_URL`                                             | `<supabase url>/functions/v1/api`          |
 | `EXPO_PUBLIC_SENTRY_DSN`                                               | Sentry DSN                                 |
 | `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`                  | Analytics                                  |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google sign-in                             |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google sign-in (native flow; not used while sign-in goes through the browser, see doc 04 4.16) |
+| `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL`                     | Footer links on Welcome                    |
 
 **Build-time only (EAS secrets, never in the bundle):** `SENTRY_AUTH_TOKEN`, `EXPO_TOKEN`, store
 credentials managed by EAS.

@@ -474,7 +474,7 @@ supports at project start (check its docs); do not lower them with workarounds.
 
 | Area                                     | Android                                                                                                      | iOS                                                                  | Handling                                                                                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in                                  | Google                                                                                                       | Apple required if Google is offered (confirm current App Store rule) | Show Apple and Google on both; Apple on Android via its web flow, or hide it on Android if the web flow is unsuitable (decide in Phase 3) |
+| Sign-in                                  | Google                                                                                                       | Apple required if Google is offered (confirm current App Store rule) | Show Apple and Google on both; Apple on Android via its web flow, or hide it on Android if the web flow is unsuitable (**decided 4 Dec 2026: both providers use the browser (web OAuth) flow on both platforms, Apple included on Android**; a native Google flow can replace it later) |
 | Scheduled reminders                      | Exact timing may need the exact-alarm permission on recent versions; some manufacturers kill background apps | Cap of about 64 pending local notifications (verify)                 | Scheduler keeps a rolling window (§4.6); Android permission requested in context; server safety-net push covers missed reminders          |
 | Notification actions (Complete / Snooze) | Can usually run in the background                                                                            | May need to open the app                                             | Verify per platform in Phase 6; fall back to opening the app on the deep link                                                             |
 | Notification channels                    | Required (one channel per notification type)                                                                 | Not applicable                                                       | Create channels at start-up from the N-01 type list                                                                                       |
@@ -566,3 +566,94 @@ minutes on private repositories; check current GitHub pricing and keep iOS jobs 
   recurrence and list libraries (`expo export`, both platforms bundle).
 - **Native modules added in Phase 2** (a development build made earlier will not start until rebuilt):
   `expo-sqlite`, `expo-crypto`, `@react-native-community/datetimepicker`.
+
+## 4.15 Implementation notes (Phase 3: sync engine)
+
+Code in `packages/mobile/src/data/sync/`, wire contract in `packages/shared/src/api/sync.ts`.
+
+- **Cycle.** `SyncEngine.requestSync` runs push then pull, single-flight: a request made during a cycle makes it go
+  round once more, never overlap. Triggers (debounce 1 s after a commit, 5-minute interval while foregrounded, retry
+  with backoff 2 s doubling to 5 min with jitter) are inside the engine; foreground, connectivity and Realtime events
+  are wired to `requestSync` by the app (Checkpoint 4). The engine has no React Native imports.
+- **`attempts` is bumped and committed before every send** (4.14); `takeBatch` does it in the same transaction that
+  reads the batch. A response with no verdict for a mutation keeps it for the next cycle.
+- **What goes on the wire.** The outbox keeps whole rows (undo and re-applying pending edits need them); `toMutation`
+  keeps only `pushableColumns(table)`, because the repositories queue `user_id` and `server_updated_at` and the server
+  rejects a mutation that names them.
+- **Rejected mutations.** Removed from the outbox, their row goes into a persisted `refetch` list (`_sync_meta`), and the
+  next pull brings the server's version back or reports the row missing (then it is deleted locally unless something
+  still refers to it). The user is told once per cycle (`onRejected(count)`); Sentry gets the table and code only.
+- **Quarantine (doc 08 8.3).** When the server fails a whole batch (a `server` failure, not offline), the engine sends
+  one mutation at a time to find the culprit; each failure of that one mutation increments `_outbox.failures`, and at 10
+  it is `quarantined` (kept, skipped, listed by `quarantinedChanges()`, removable with `discardQuarantined()`).
+  `_outbox` gained `failures` and `quarantined` columns for this.
+- **Applying a page** (`applyPull.ts`) is one SQLite transaction together with the new cursors and the settled
+  refetch ids, so a kill mid-apply leaves the old cursors and no partial page. Rows are validated with the shared row
+  schemas; a bad row is skipped and reported. Rules: a pending local delete wins; a task tombstone keeps the row,
+  every other table's tombstone deletes it; otherwise the server row is written and the row's pending mutations are
+  re-applied on top. Instants are stored as UTC with `Z` and milliseconds, times as `HH:mm`.
+- **Full resync** (offline more than 60 days, an interrupted resync, or Settings -> Clear local cache): cursors are
+  cleared, a `resync_in_progress` flag is set, the ids seen are collected, and at the end local rows the server did
+  not return are deleted unless a pending change needs them. That sweep is what keeps rows whose tombstones the server
+  already purged from coming back (scenario 14).
+- **Tests.** `src/data/sync/scenarios.ts` defines the 15 scenarios of doc 08 8.2 once; `syncScenarios.test.ts` runs them
+  against the in-process fake server (`src/test/fakeServer.ts`, in `pnpm test`) and `syncScenarios.real.test.ts`
+  against a real local Supabase (`pnpm test:sync-real`, run by Vitest in Node because Jest's React Native
+  environment replaces `fetch`; nightly workflow). Scenario 15 needs per-user database files (Checkpoint 3).
+
+## 4.16 Implementation notes (Phase 3: auth, session, gate, onboarding)
+
+- **Sign-in goes through the browser on both platforms** (decided 4 Dec 2026): `signInWithOAuth` with
+  `skipBrowserRedirect`, opened with `expo-web-browser`'s `openAuthSessionAsync`, PKCE. `createAuthApi`
+  (`features/auth/authApi.ts`) exchanges the returned code once; the same redirect can also arrive as the deep
+  link `<scheme>://auth/callback` (Android), so codes are de-duplicated. Email confirmation and password-reset
+  links use the same callback route. Supabase's redirect allow-list holds `cadence://**` and `exp+cadence://**`
+  (`supabase/config.toml`). Turning Google on locally needs the `[auth.external.google]` block (credentials are not in the repo).
+- **Session storage** (4.7): `services/secureStorage.ts` keeps the session in Keychain/Keystore, split into
+  500-character items (I found no stated size limit in the installed `expo-secure-store`; older versions warned at
+  2048 bytes). This replaces the AES-key-plus-MMKV pattern 4.7 mentions: nothing leaves secure storage. Accessibility
+  is `AFTER_FIRST_UNLOCK`. The client uses a fixed `storageKey` (`cadence-auth`) so the app can read the signed-in
+  user straight from storage.
+- **Splash and offline** (doc 03 screen 1): `AuthProvider` answers from the stored session with no network, then
+  lets Supabase's events confirm it. A failed refresh because the phone is offline keeps the user in; only
+  `SIGNED_OUT` (a real sign-out, or a refresh token the server rejects) signs them out.
+- **The gate** (`features/auth/gate.ts`, `SessionShell.tsx`): `splash | auth | recovery | onboarding | app`.
+  Route groups are `Stack.Protected` by gate, so a signed-out person cannot open `/today` by URL. The route tree is
+  not mounted until the first answer, so a deep link into the app survives a cold start for a signed-in user. (A deep link
+  opened while signed out is dropped; Phase 6 notification links will need a "remember and replay" step.)
+- **Onboarding state**: per-user flag in MMKV, with `profiles.onboarding_completed_at` as the server copy
+  (`profiles` is one of the two tables the app reads and writes directly, doc 06 6.1). No flag: the profile is read
+  once (4 s limit); if that fails the app opens anyway and asks again next start. A completion made offline is kept
+  and sent later. This means a brand-new user who loses connection exactly between verifying and the first screen
+  can skip onboarding; accepted, since never blocking on the network is the stated rule.
+- **Data gate** (`data/AppDataGate.tsx`): wraps onboarding and the app, one database per user
+  (`cadence-<userId>.db`, `data/db/open.ts`), mounted with `key={userId}`. It starts the sync engine; a device that has
+  never synced the account waits for the first page behind "Getting your tasks…" (with a Continue button after 12 s or
+  when offline, which the blueprint does not mention). `seedDefaults` is **no longer** called at start-up: on a second device
+  it would have created a duplicate workspace and preferences row. Onboarding seeds a new account instead
+  (`repositories/onboarding.ts`: preferences update, the six categories, workspaces, three sample Inbox tasks;
+  safe to run twice).
+- **Onboarding choices the blueprint left open:** areas beyond the third become projects in Personal, or in the first
+  workspace when Personal was not chosen; choosing nothing still creates Personal. `handle_new_user` reads
+  `raw_user_meta_data ->> 'name'`, so sign-up sends `name` (not `display_name`).
+- **Sign-out** (`features/auth/signOut.ts`): flush, then warn "N changes haven't synced" with Cancel / Sign out anyway;
+  a normal sign-out closes the user's file, "anyway" deletes it. `signOut({ scope: 'local' })` removes the session before
+  any request, so it works offline. It is used from Profile.
+- **Tests:** screens run against a scriptable fake (`src/test/fakeBackend.ts`); `__tests__/navigation.test.tsx` renders
+  the real route tree behind it; `src/test/authFlows.real.test.ts` drives the same `createAuthApi` against local Supabase
+  and its Mailpit inbox (sign-up and the confirmation link, reset link, wrong password, unverified email, offline).
+- **Triggers** (`data/sync/triggers.ts`, `services/appTriggers.ts`): the engine syncs on start, after a local change (1 s
+  debounce), when the app returns to the foreground, when connectivity returns (`expo-network`), on a Realtime signal, on
+  pull-to-refresh and on a 5-minute foreground timer. The sources sit behind `SyncSources`, so the logic is tested with fakes.
+- **Realtime** (`services/realtimeSignal.ts`): a `postgres_changes` subscription on `user_sync_state` filtered to the user. It
+  carries no data, only "pull now", and pulls once on every (re)join so a missed event never leaves a device behind.
+- **Session loss while signed in** (`features/sync/SyncGuard.tsx`, `ReauthScreen`): an involuntary `SIGNED_OUT` or an
+  `unauthorized` sync error keeps the app usable and shows a banner that opens `/reauth`; signing in again resumes the engine.
+  An `upgrade_required` response shows the blocking update screen.
+- **Recovery** (`data/AppDataGate.tsx`, `data/recovery.ts`): if the local database cannot be migrated, "Reset local data and
+  resync" first writes the unsynced changes to a JSON file in the documents folder, then deletes the user's database file.
+  Settings -> Data has the same reset for a healthy database.
+- **PKCE needs WebCrypto, which Hermes lacks** (`services/webCrypto.ts`, installed in `services/supabase.ts`). Without it supabase-js builds
+  the code verifier from `Math.random` and sends the challenge unhashed ("plain"), and logs "WebCrypto API is not supported". The shim
+  adds `crypto.getRandomValues` and `crypto.subtle.digest` from `expo-crypto` only where missing. Found on a device on 8 Dec 2026; if that
+  warning ever appears again, PKCE has silently degraded.

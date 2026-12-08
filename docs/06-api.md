@@ -227,3 +227,12 @@ Bucket `attachments` (private) and `avatars` (private; signed URLs). Upload path
 `<userId>/<taskId>/<attachmentId>-<sanitisedFileName>`. Policies: authenticated users may
 insert/select/delete only where the first path segment equals `auth.uid()`. Bucket limits: 25 MB,
 allowed MIME types image/*, application/pdf, text/plain, and common office document types.
+
+## 6.8 Implementation notes (Phase 3: sync RPCs)
+
+The RPC argument names are snake_case: `sync_pull(cursors, lim, device_id, refetch)`; `shared/api/sync.ts` maps the
+camelCase `PullRequest` (`limit`, `deviceId`, `refetch`) with `pullRpcArgs()`. Additions to 6.2: `PullRequest.refetch`
+and `PullResponse.missing` (see doc 05 5.7); a cursor is opaque (it may contain `|`). `sync_push` results for a rejected
+mutation carry `code` (SQLSTATE or a token from doc 05 5.7). The client transport (`services/syncTransport.ts`) maps
+HTTP results to failure kinds: status 0 offline (or a 15 s timeout), 401 refresh once then unauthorized, 426
+upgrade_required, 429/502/503/504 offline (busy service, not a fault of any mutation), any other error `server`.

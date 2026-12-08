@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { addDays, dueAtFor, formatDayHeader } from '@cadence/shared';
 import { Fab } from '@/components/domain/Fab';
 import { TaskList, type ListEntry } from '@/components/domain/TaskList';
+import { useRouter } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { Avatar } from '@/components/ui/Avatar';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { SyncIndicator } from '@/features/sync/SyncIndicator';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useData, useLocalNow } from '@/data/DataProvider';
 import { useDoneToday, useTodayGroups } from '@/data/queries/hooks';
@@ -19,6 +23,10 @@ export function TodayScreen() {
   const { timeZone } = useData();
   const now = useLocalNow();
   const quickAdd = useQuickAdd();
+  const router = useRouter();
+  const { state: auth } = useAuth();
+  const who =
+    auth.status === 'signedIn' ? (auth.displayName ?? auth.email ?? 'Account') : 'Account';
   const { overdue, today } = useTodayGroups(now);
   const bounds = useMemo(
     () => ({
@@ -87,7 +95,23 @@ export function TodayScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} testID="screen-today">
-      <ScreenHeader title={formatDayHeader(now.date)} subtitle={subtitle} />
+      <ScreenHeader
+        title={formatDayHeader(now.date)}
+        subtitle={subtitle}
+        right={
+          <>
+            <SyncIndicator />
+            <Pressable
+              onPress={() => router.push('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Profile"
+              testID="open-profile"
+            >
+              <Avatar name={who} />
+            </Pressable>
+          </>
+        }
+      />
       <TaskList
         testID="today-list"
         entries={entries}

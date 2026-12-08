@@ -1,6 +1,11 @@
 import { Redirect } from 'expo-router';
+import { gateHref } from '@/features/auth/gate';
+import { SplashScreen } from '@/features/auth/SplashScreen';
+import { useGate } from '@/features/auth/useGate';
 
-// Phase 3 turns this into the gate (auth / onboarding / app). For now it opens Today.
+/** The gate (doc 03 screen 1): sends the person to sign-in, the password reset, onboarding or Today. */
 export default function Index() {
-  return <Redirect href="/today" />;
+  const gate = useGate();
+  if (gate === 'splash') return <SplashScreen />;
+  return <Redirect href={gateHref[gate] as never} />;
 }

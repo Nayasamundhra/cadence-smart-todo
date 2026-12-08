@@ -1,4 +1,5 @@
 import { createBootstrap } from './bootstrap';
+import { createOnboardingRepo } from './onboarding';
 import { createCategoriesRepo } from './categories';
 import { createCommentsRepo } from './comments';
 import { createCompletionsRepo } from './completions';
@@ -31,6 +32,7 @@ export function createRepositories(ctx: RepoContext) {
     comments: createCommentsRepo(ctx),
     completions: createCompletionsRepo(ctx),
     bootstrap: createBootstrap(ctx),
+    onboarding: createOnboardingRepo(ctx),
     /** Development tools only (the /_dev/seed screen). Never called by product code. */
     dev: {
       seedTasks: (count?: number) => seedTasks(ctx, count),

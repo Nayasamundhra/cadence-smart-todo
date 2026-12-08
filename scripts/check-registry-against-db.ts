@@ -5,6 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import {
+  pushableColumns,
   SERVER_ONLY_COLUMNS,
   SYNCED_TABLE_NAMES,
   TABLES,
@@ -78,6 +79,45 @@ for (const table of SYNCED_TABLE_NAMES) {
       problems.push(`${table}.${name}: in the database but not in the registry`);
   }
 }
+
+// The sync_push column whitelist (doc 05 5.3) must be exactly the registry's pushable columns.
+const wlJson = execFileSync(
+  'docker',
+  ['exec', container, 'psql', '-U', 'postgres', '-At', '-c', 'select public.sync_whitelist()'],
+  { encoding: 'utf8' },
+);
+const whitelist = JSON.parse(wlJson.trim()) as Record<string, string[]>;
+const serverOnlyDb = execFileSync(
+  'docker',
+  [
+    'exec',
+    container,
+    'psql',
+    '-U',
+    'postgres',
+    '-At',
+    '-c',
+    "select string_agg(t || '.' || c, ',') from (values ('reminders'), ('tasks')) v(t), unnest(public.sync_server_only(v.t)) c",
+  ],
+  { encoding: 'utf8' },
+).trim();
+for (const table of SYNCED_TABLE_NAMES) {
+  const want = [...pushableColumns(table)].sort().join(',');
+  const have = [...(whitelist[table] ?? [])].sort().join(',');
+  if (want !== have)
+    problems.push(`${table}: sync_push whitelist differs from the registry (${have} vs ${want})`);
+}
+for (const name of Object.keys(whitelist)) {
+  if (!SYNCED_TABLE_NAMES.includes(name as never))
+    problems.push(`${name}: in the whitelist but not in the registry`);
+}
+const wantServerOnly = Object.entries(SERVER_ONLY_COLUMNS)
+  .flatMap(([t, cols]) => (cols ?? []).map((c) => `${t}.${c}`))
+  .join(',');
+if (serverOnlyDb !== wantServerOnly)
+  problems.push(
+    `sync_server_only differs from SERVER_ONLY_COLUMNS (${serverOnlyDb} vs ${wantServerOnly})`,
+  );
 
 if (problems.length > 0) {
   console.error(problems.join('\n'));

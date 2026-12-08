@@ -18,6 +18,44 @@ export const DEFAULT_CATEGORIES: readonly { name: string; color: string; icon: s
   { name: 'Personal', color: 'moss', icon: 'heart' },
 ];
 
+/** The `user_preferences` defaults (doc 05). The server creates the same row for a new account. */
+export function defaultPreferences() {
+  return {
+    theme: 'system',
+    reduce_motion: false,
+    haptics_enabled: true,
+    week_start: 1,
+    work_start: '09:00',
+    work_end: '18:00',
+    work_days: [1, 2, 3, 4, 5],
+    energy_peak: 'morning',
+    default_reminder_offset_min: null,
+    default_project_id: null,
+    daily_plan_time: '08:00',
+    evening_review_time: '20:00',
+    weekly_report_dow: 1,
+    quiet_start: null,
+    quiet_end: null,
+    notif: {
+      task_reminder: true,
+      habit_reminder: true,
+      daily_plan: true,
+      weekly_report: true,
+      due_soon: false,
+      overdue_digest: false,
+      evening_review: false,
+      ai_suggestion: false,
+    },
+    ai_enabled: true,
+    ai_context_level: 'full',
+    ai_memory_enabled: true,
+    ai_model_tier: 'auto',
+    ai_muted_suggestions: [],
+    voice_enabled: true,
+    voice_locale: 'en-US',
+  };
+}
+
 export function createBootstrap(ctx: RepoContext) {
   return {
     seedDefaults(): { workspace: boolean; categories: boolean; preferences: boolean } {
@@ -37,38 +75,7 @@ export function createBootstrap(ctx: RepoContext) {
         write(ctx, (r) =>
           r.insert('user_preferences', {
             ...r.base(ctx.userId),
-            theme: 'system',
-            reduce_motion: false,
-            haptics_enabled: true,
-            week_start: 1,
-            work_start: '09:00',
-            work_end: '18:00',
-            work_days: [1, 2, 3, 4, 5],
-            energy_peak: 'morning',
-            default_reminder_offset_min: null,
-            default_project_id: null,
-            daily_plan_time: '08:00',
-            evening_review_time: '20:00',
-            weekly_report_dow: 1,
-            quiet_start: null,
-            quiet_end: null,
-            notif: {
-              task_reminder: true,
-              habit_reminder: true,
-              daily_plan: true,
-              weekly_report: true,
-              due_soon: false,
-              overdue_digest: false,
-              evening_review: false,
-              ai_suggestion: false,
-            },
-            ai_enabled: true,
-            ai_context_level: 'full',
-            ai_memory_enabled: true,
-            ai_model_tier: 'auto',
-            ai_muted_suggestions: [],
-            voice_enabled: true,
-            voice_locale: 'en-US',
+            ...defaultPreferences(),
           }),
         );
       }

@@ -29,6 +29,8 @@ export interface DataEnvironment {
   timeZone: () => string;
   newId: () => string;
   now?: () => Date;
+  /** Called after every local write has committed (the sync engine uses it to schedule a push). */
+  onLocalChange?: () => void;
 }
 
 /** Wire a database to repositories and a change bus. Used by the provider and by tests. */
@@ -41,7 +43,10 @@ export function createDataContext(env: DataEnvironment): DataContextValue {
     now,
     newId: env.newId,
     timeZone: env.timeZone,
-    onCommitted: (tables) => bus.emit(tables),
+    onCommitted: (tables) => {
+      bus.emit(tables);
+      env.onLocalChange?.();
+    },
   };
   return {
     db: env.db,

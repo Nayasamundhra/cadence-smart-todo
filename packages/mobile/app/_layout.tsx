@@ -1,13 +1,18 @@
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SnackbarProvider } from '@/components/ui';
 import { ThemeProvider, useAppFonts, useTheme } from '@/design';
 import { createNavigationTheme } from '@/design/navigationTheme';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { SessionShell } from '@/features/auth/SessionShell';
+import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 import { AnalyticsProvider } from '@/services/analytics';
 import { initMonitoring, wrapRoot } from '@/services/monitoring';
+import { isBackendConfigured } from '@/services/supabase';
+import { ConfigMissingScreen } from '@/features/auth/ConfigMissingScreen';
 
 // Runs once at module load, before the first render. No-op without a DSN.
 initMonitoring();
@@ -32,7 +37,14 @@ function Routes() {
   if (!fontsLoaded && !fontsError) {
     return <View style={[styles.fill, { backgroundColor: colors.bg }]} />;
   }
-  return <Stack screenOptions={{ headerShown: false }} />;
+  if (!isBackendConfigured) return <ConfigMissingScreen />;
+  return (
+    <AuthProvider>
+      <OnboardingProvider>
+        <SessionShell />
+      </OnboardingProvider>
+    </AuthProvider>
+  );
 }
 
 function RootLayout() {

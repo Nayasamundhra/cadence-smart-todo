@@ -5,7 +5,7 @@ import { useTheme } from '@/design/ThemeProvider';
 import { DEFAULT_TIME, dateToTime, timeToDate, type TimeFieldProps } from './timeFieldTypes';
 
 /** iOS: the native compact time control inline, with a Clear button. */
-export function TimeField({ value, onChange, label, testID }: TimeFieldProps) {
+export function TimeField({ value, onChange, label, clearable = true, testID }: TimeFieldProps) {
   const { space } = useTheme();
   if (value === null) {
     return (
@@ -28,13 +28,15 @@ export function TimeField({ value, onChange, label, testID }: TimeFieldProps) {
         display="compact"
         onValueChange={(_event, date) => onChange(dateToTime(date))}
       />
-      <Button
-        label="Clear"
-        variant="ghost"
-        size="sm"
-        accessibilityLabel={`Clear ${label.toLowerCase()}`}
-        onPress={() => onChange(null)}
-      />
+      {clearable && (
+        <Button
+          label="Clear"
+          variant="ghost"
+          size="sm"
+          accessibilityLabel={`Clear ${label.toLowerCase()}`}
+          onPress={() => onChange(null)}
+        />
+      )}
     </View>
   );
 }

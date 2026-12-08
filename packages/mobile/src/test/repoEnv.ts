@@ -21,7 +21,9 @@ export interface OutboxEntry {
  * A repository environment for tests: an in-memory database with the real migrations, a movable clock,
  * counter-based ids and a view of the outbox.
  */
-export async function createEnv(options: { timeZone?: string; now?: string } = {}) {
+export async function createEnv(
+  options: { timeZone?: string; now?: string; idPrefix?: string; userId?: string } = {},
+) {
   const t = await openTestDb();
   let clock = new Date(options.now ?? T0).getTime();
   let counter = 1000;
@@ -29,9 +31,10 @@ export async function createEnv(options: { timeZone?: string; now?: string } = {
 
   const ctx: RepoContext = {
     db: t.db,
-    userId: DEV_USER_ID,
+    userId: options.userId ?? DEV_USER_ID,
     now: () => new Date(clock),
-    newId: () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
+    newId: () =>
+      `${options.idPrefix ?? '00000000'}-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
     timeZone: () => options.timeZone ?? 'UTC',
     onCommitted: (tables) => commits.push([...tables].sort()),
   };

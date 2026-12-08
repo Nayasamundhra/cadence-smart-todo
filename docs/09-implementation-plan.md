@@ -225,3 +225,72 @@ an add the field moved down a row and was covered again, so the screen now scrol
 Known gaps carried to later phases: no sync (Phase 3), no time blocks or Plan section (5), no scheduler or reminder
 delivery (6), no habits or goals rows (7), no AI entry points (9), attachments and Recently deleted screen (10),
 Browse is a minimal link list (4).
+
+### 9.7 Phase 3 report (4 to 8 Dec 2026)
+
+**Status: built, and checked on one Android phone against a local Supabase. Phase 3's Definition of Done is not fully met**
+(rule 9): iOS, Apple and Google sign-in, the Maestro flows, a second device and GitHub Actions have not been run. Phase 4 is
+not started.
+
+What was run, and where:
+
+- **Automated (this PC):** `pnpm run ci` passes (48 suites, 1,120 tests, lint and format clean); `pnpm db:test` 299
+  assertions; `pnpm db:check-registry` matches (19 tables); `pnpm test:sync-real` 26 tests against local Supabase;
+  `expo export` for Android and iOS and `expo-doctor` (20/20).
+- **On a physical Android phone (8 Dec 2026)**, a development build from the `development` EAS profile, USB, local Supabase:
+  sign-up, the confirmation link opening the app, onboarding (preferences saved, the notification permission prompt), quick add,
+  sync to the server, offline creation with the backend stopped, automatic sync about 15 s after it came back, a cold start with
+  the backend down (opens signed in with all data), sign-out, wrong password, signing back in (skips onboarding, data returns),
+  and the sync indicator and Settings -> Data.
+
+| Definition of Done item | State | Evidence |
+| --- | --- | --- |
+| `sync_push` / `sync_pull` SQL, RLS-safe | Done | `pnpm db:test`, `pnpm db:check-registry` |
+| 15 doc 08 8.2 scenarios on the fake server (CI) | Done | `pnpm run ci`; scenario 15 in `signOut.test.ts` |
+| Same scenarios on real local Supabase (nightly) | Done locally; **never run in GitHub Actions** | `pnpm test:sync-real` (passed on 5 consecutive runs after a test-timing fix) |
+| Auth: email | Done, seen on the Android phone and against real Supabase | phone run above; `authFlows.real.test.ts` |
+| Auth: Apple, Google | Built (browser OAuth on both platforms, as decided); **not run: no provider credentials** | doc 04 4.12 |
+| Wrong password | Done, seen on the phone | "Email or password is incorrect." |
+| Unverified email, expired session offline | Unit and real-server tests only; **not seen on a device** | `authScreens`, `AuthProvider`, `authFlows.real` |
+| Session storage, per-user DB files | Done on Android: the session and data survived restarts, including offline | phone run above; iOS Keychain **not run** |
+| Screens 1-8 | Seen on Android; three layout bugs found and fixed (work-hours row, intro card wrap, quick-add toolbar). **iOS not seen** | phone run above |
+| Offline create, then sync on reconnect | Done on Android | task reached the server about 15 s after reconnect; indicator cleared |
+| Realtime signal | Done against real Supabase; **not observed on a device** | `realtime.real.test.ts` |
+| SyncIndicator, Settings -> Data | Seen on Android | cloud-off icon offline; "Everything is synced" |
+| Sign-out | Seen on Android (nothing unsynced) | the "N changes haven't synced" warning is unit-tested only |
+| Update-required (426), quarantine list, reset-local-data, reauth banner | Unit tests only; **not seen on a device** | `syncUi.test.tsx`, `AppDataGate.test.tsx` |
+| Pull-to-refresh on task lists | Done in code and tests; not tried by hand | `useTaskRowHandlers` supplies `onRefresh` |
+| Two simulators converge within seconds | **Not run** (one phone; the real suite covers two clients) | |
+| Airplane-mode flow 10 in Maestro | **Not run**: flow written | `e2e/offline.yaml` (Android; the `setAirplaneMode` command name is unverified) |
+
+Found on the device and fixed:
+
+1. **PKCE was not secure on Hermes.** There is no WebCrypto, so supabase-js built the code verifier from `Math.random` and
+   sent the challenge unhashed ("WebCrypto API is not supported" in the log). `services/webCrypto.ts` now supplies
+   `getRandomValues` and `subtle.digest` from `expo-crypto`; the confirmation link then completed a `pkce` grant with no
+   warning. Recorded in doc 04 4.16 and `CLAUDE.md`.
+2. **ROUTE_NAMES_CHANGED toast (development builds)** after onboarding. The `(app)` layout declared its modal screens as
+   `<Stack.Screen>` children, which ordered the routes differently from the router's own destination state, so a names-changed
+   action was queued for a state the `router.replace` had already replaced. The modals are now set through `screenOptions`
+   (`MODAL_ROUTES` in `app/(app)/_layout.tsx`). Checked on the phone; no automated test reproduces it.
+3. **Layout:** the work-hours row showed stray Clear buttons (`TimeField` now has `clearable`, off for work hours); intro and
+   habit card text did not wrap; the quick-add toolbar icons slid under "Add task" (they now wrap).
+4. `realtime.real.test.ts` failed once in about eight runs because a channel can re-join just after it first joins (each join
+   pulls once, by design); it now waits for the counts to settle first.
+
+Still open (not fixed): the header title wraps to two lines while the sync icon is showing.
+
+Interpretations the blueprint did not settle (also in doc 04 4.15 and 4.16): the 426 screen blocks but can be dismissed with
+"Continue with my tasks"; onboarding areas beyond the third become projects; the first-sync screen has a Continue button after
+12 s; a new user who is offline at the onboarding check can skip onboarding; a deep link opened while signed out is dropped;
+secure storage uses chunked `expo-secure-store` instead of the AES+MMKV pattern; the storage-used line in Settings -> Data is
+not wired. **These need the product owner's confirmation.**
+
+Other unverified or inert: the `database` job in `ci.yml` and `nightly.yml` have never run in GitHub Actions; the Maestro `-e`
+variables and `setAirplaneMode` should be checked against the current Maestro docs on first run; `ios-smoke.yml` does not yet
+pass `E2E_EMAIL` / `E2E_PASSWORD` and has no Supabase, so its flows stop at Welcome there. The Android "Open mail app" button
+opens a mail compose screen (`mailto:`). Terms and Privacy links do nothing until their URLs are set. A disabled OAuth provider
+shows a Supabase error page and the app treats it as a cancel.
+
+To close Phase 3: run the app on an iOS Simulator and a second device, run the Maestro flows (smoke, tasks, gallery, offline)
+with a test account, run the two new Actions jobs once, add Apple and Google credentials, and try the not-yet-seen items above.

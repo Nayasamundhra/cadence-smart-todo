@@ -6,6 +6,8 @@ export interface TimeFieldProps {
   onChange: (value: string | null) => void;
   /** Shown on the "add" button and read by screen readers, for example "Due time". */
   label: string;
+  /** Show a Clear button when there is a value (default true). Off where a time is always required. */
+  clearable?: boolean;
   testID?: string;
 }
 

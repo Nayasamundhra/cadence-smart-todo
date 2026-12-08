@@ -1,4 +1,5 @@
 export * from './api/errors';
+export * from './api/sync';
 export * from './domain';
 export * from './schemas/common';
 export * from './schemas/inputs';

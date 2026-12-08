@@ -63,6 +63,9 @@ export interface TaskListProps {
   onSchedule?: (id: string) => void;
   onDelete?: (id: string) => void;
   onMove?: (id: string, direction: 'up' | 'down') => void;
+  /** Pull to refresh: asks the sync engine for a pull. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
   /** Load the next page (Completed). */
   onEndReached?: () => void;
   /** To scroll to a section from outside (the Upcoming week strip). */
@@ -98,6 +101,8 @@ export function TaskList(props: TaskListProps) {
     onDelete,
     onMove,
     onEndReached,
+    onRefresh,
+    refreshing,
   } = props;
 
   if (entries.length === 0 && empty) {
@@ -121,6 +126,8 @@ export function TaskList(props: TaskListProps) {
       contentContainerStyle={{ paddingBottom: bottomInset ?? space[16] }}
       keyboardShouldPersistTaps="handled"
       onEndReached={onEndReached}
+      onRefresh={onRefresh}
+      refreshing={onRefresh ? (refreshing ?? false) : undefined}
       onEndReachedThreshold={0.5}
       renderItem={({ item }) => {
         if (item.kind === 'header') return <Header entry={item} />;

@@ -1,0 +1,28 @@
+name: nightly
+
+# The sync scenarios of docs/08 section 8.2 against a real local Supabase (real Auth, PostgREST and the
+# sync_push / sync_pull SQL functions). The same scenarios run against an in-process fake server on every
+# PR (in `pnpm test`); this job catches any difference between the fake and the SQL.
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync-real:
+    name: Sync scenarios against local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: pnpm test:sync-real

@@ -1,0 +1,44 @@
+# Phase 3 offline flow (doc 09 DoD): create a task in airplane mode, reconnect, and see it sync.
+# ANDROID ONLY: `setAirplaneMode` is an Android command in Maestro (verify against the current Maestro docs
+# before the first run; it is not available on the iOS Simulator, where Settings -> Data shows the same state
+# after turning the Mac's network off by hand).
+# __APP_ID__ is replaced with the bundle id. Pass `-e E2E_EMAIL=... -e E2E_PASSWORD=...`.
+appId: __APP_ID__
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible:
+        id: 'welcome'
+    commands:
+      - tapOn:
+          id: 'have-account'
+      - tapOn: 'Email'
+      - inputText: ${E2E_EMAIL}
+      - tapOn: 'Password'
+      - inputText: ${E2E_PASSWORD}
+      - hideKeyboard
+      - tapOn:
+          id: 'login-submit'
+- assertVisible:
+    id: 'screen-today'
+
+- setAirplaneMode: enabled
+- tapOn:
+    id: 'fab'
+- assertVisible:
+    id: 'qa-title-box'
+- inputText: 'Offline task today'
+- tapOn:
+    id: 'qa-submit'
+- assertVisible: 'Offline task.*'
+
+# Reconnect: the change leaves the outbox without any action from the person.
+- setAirplaneMode: disabled
+- tapOn:
+    id: 'open-profile'
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Everything is synced.'
+    timeout: 30000

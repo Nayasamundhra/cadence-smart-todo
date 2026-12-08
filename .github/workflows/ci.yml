@@ -45,6 +45,22 @@ jobs:
           EXPO_PUBLIC_ENV: development
         run: npx expo export --platform android --platform ios --output-dir dist
 
+  database:
+    name: Database (pgTAP, registry)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Local Supabase in Docker (the runner has it): applies every migration, then the RLS and sync tests.
+      - run: pnpm db:start
+      - run: pnpm db:test
+      - run: pnpm db:check-registry
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

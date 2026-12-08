@@ -397,8 +397,8 @@ task details), Assistant (history | conversation). All other screens centre at m
 Screens 9 to 17 are built. These items of their specs are deliberately not there yet, or differ:
 
 - **Today (9).** No Plan section (time blocks, Phase 5), no habits row (Phase 7), no suggestion card or "Reschedule
-  all" (AI, Phase 9), no avatar, bell or `SyncIndicator` (Phases 3 and 10), no pull-to-refresh (nothing to refresh until
-  sync). Overdue and Done today collapse with a Hide / Show action.
+  all" (AI, Phase 9), no bell (Phase 10). Phase 3 added the `SyncIndicator` and an avatar that opens Profile, and pull-to-refresh
+  (every task list; it asks the sync engine for a pull). Overdue and Done today collapse with a Hide / Show action.
 - **Quick add (14).** The title shows recognised tokens in accent text inside the input; **tapping a token to turn it
   back into text is done with the chip's remove button** (a chip per recognised value), because tapping inside a text
   input is unreliable. Not built: the mic (Phase 9) and "Parse with AI" (Phase 9). Reminder and Repeat buttons both open
@@ -413,3 +413,18 @@ Screens 9 to 17 are built. These items of their specs are deliberately not there
 - **Browse.** Only the entry links to Inbox, Today, Upcoming, All tasks and Completed. Workspaces, projects, saved views
   and search are Phase 4.
 - **Dev tools.** `/_dev/seed` (development builds only) adds or removes 5,000 fake tasks.
+
+## 3.12 Implementation notes (Phase 3)
+
+Screens 1 to 8 are built (Welcome, Sign up, Log in, Forgot password, Reset password, the three onboarding screens, and
+the splash and auth-callback screens). Differences and additions:
+
+- **Profile (40) and Settings (36)** are only what Phase 3 needs: Profile shows who is signed in, a Settings row and Sign out;
+  Settings has Data (sync status, Sync now, last synced, changes that could not sync with Discard, Clear local cache and
+  resync). Everything else in those specs is Phase 10.
+- **Sync UI.** `SyncIndicator` in the Today header is hidden when synced, a cloud-off icon offline, a spinner after 1 s of
+  syncing, a warning dot on a problem; tapping it opens a details sheet with Sync now. A "Sign in again to keep syncing"
+  banner appears when the session expired; it opens the Re-authenticate modal. The "update required" (426) screen blocks
+  with Try again and Continue with my tasks.
+- **Rejected changes** show a snackbar and are listed under Settings -> Data.
+- **Not built:** the storage-used line, an offline banner on screens, and disabling AI actions while offline (Phase 9).

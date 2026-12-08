@@ -20,6 +20,8 @@ const envSchema = z.object({
   EXPO_PUBLIC_SENTRY_DSN: optionalUrl,
   EXPO_PUBLIC_POSTHOG_KEY: optionalString,
   EXPO_PUBLIC_POSTHOG_HOST: optionalUrl,
+  EXPO_PUBLIC_TERMS_URL: optionalUrl,
+  EXPO_PUBLIC_PRIVACY_URL: optionalUrl,
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -36,4 +38,6 @@ export const env: Env = parseEnv({
   EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
   EXPO_PUBLIC_POSTHOG_KEY: process.env.EXPO_PUBLIC_POSTHOG_KEY,
   EXPO_PUBLIC_POSTHOG_HOST: process.env.EXPO_PUBLIC_POSTHOG_HOST,
+  EXPO_PUBLIC_TERMS_URL: process.env.EXPO_PUBLIC_TERMS_URL,
+  EXPO_PUBLIC_PRIVACY_URL: process.env.EXPO_PUBLIC_PRIVACY_URL,
 });

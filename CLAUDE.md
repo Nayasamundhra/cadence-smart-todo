@@ -57,8 +57,9 @@ Run from the repo root unless stated. Package manager is pnpm (version pinned in
 | Reset local DB (apply migrations) | `pnpm db:reset`                                                                                      |
 | Serve Edge Functions            | `pnpm functions:serve`                                                                                 |
 | pgTAP tests (RLS, constraints)  | `pnpm db:test` (needs `pnpm db:start`)                                                                 |
-| Registry vs live DB columns     | `pnpm db:check-registry` (needs `pnpm db:start`)                                                       |
-| Regenerate on-device migrations | `cd packages/mobile && pnpm db:local:generate` after editing `src/data/db/schema.ts`                   |
+| Registry vs live DB columns     | `pnpm db:check-registry` (needs `pnpm db:start`; also checks the `sync_push` whitelist)                |
+| Sync scenarios, real Supabase   | `pnpm test:sync-real` (needs `pnpm db:start`; Vitest in Node; the nightly workflow runs it)            |
+| Regenerate on-device migrations | `cd packages/mobile && pnpm db:local:generate` after editing `src/data/db/schema.ts` (also formats)   |
 | 5,000-task dev seed             | Open `<scheme>://_dev/seed` in a development build (not in production)                                 |
 | E2E smoke flow (Maestro)        | `packages/mobile/e2e/smoke.yaml`; run in CI by `.github/workflows/ios-smoke.yml` (iOS Simulator)       |
 | Design gallery flow (Maestro)   | `packages/mobile/e2e/gallery.yaml` (light + dark screenshots); also run by `ios-smoke.yml`              |
@@ -130,3 +131,27 @@ Notes that save time:
   in doc 01 section 1.6; do not change them without asking.
 - New native modules in Phase 2 (`expo-sqlite`, `expo-crypto`, `@react-native-community/datetimepicker`): rebuild
   the development build before running on a device.
+- Phase 3 sync: engine in `src/data/sync/` (doc 04 4.15). Tests: `src/test/fakeServer.ts` (in-process server that follows the
+  `sync_push`/`sync_pull` contract, with switches for offline, lost responses, expired session, poisoned mutations) and
+  `src/test/syncHarness.ts` (`createWorld`: several devices, one clock). The 15 doc 08 8.2 scenarios are defined once in
+  `src/data/sync/scenarios.ts` and run against the fake (Jest) and a real local Supabase (`*.real.test.ts`, Vitest, never
+  Jest: Jest-Expo replaces `fetch`). A change to push/pull semantics goes in the SQL, the fake and the tests together.
+- The SQL whitelist (`sync_whitelist()`) is generated from `packages/shared/src/sync/tables.ts`; adding a synced column means
+  updating the registry, a migration that also replaces `sync_whitelist()`, and the Drizzle schema in one change.
+- Phase 3 auth (doc 04 4.16): `features/auth` (provider, gate, screens, `createAuthApi`), `features/onboarding`. Features never import
+  `@supabase/supabase-js` (lint): Supabase types go through `services/authClient.ts`, the client and storage live in `services`.
+  Screen tests use `src/test/fakeBackend.ts`; `__tests__/navigation.test.tsx` mocks `@/services/supabase`, `secureStorage` and
+  `appTransport`. `pnpm test:sync-real` also runs the auth flows against local Supabase and its Mailpit inbox.
+- Phase 3 sync UI: `features/sync` (`SyncIndicator`, `SyncGuard`, `InitialSyncScreen`, `syncDisplay.ts`), `features/settings/DataSection`,
+  triggers in `src/data/sync/triggers.ts` with the app's sources in `src/services/appSources.ts`. Task lists get pull-to-refresh from
+  `useTaskRowHandlers` (`useOptionalSyncEngine`, so lists still render without sync in tests). `src/test/realtime.real.test.ts` runs in
+  `pnpm test:sync-real`; counts there must settle before a baseline (a channel can re-join once).
+- `src/services/webCrypto.ts` fills in WebCrypto for supabase-js PKCE on Hermes (doc 04 4.16). Do not remove it; the symptom of it missing is the console warning "WebCrypto API is not supported".
+- Maestro flows now start at Welcome and sign in with `-e E2E_EMAIL=... -e E2E_PASSWORD=...` (a test account that finished onboarding,
+  against a build with Supabase set). `e2e/offline.yaml` is the Android airplane-mode flow.
+- A build needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (otherwise it shows a "not connected" screen). For a phone on
+  USB against the local stack: `adb reverse tcp:54321 tcp:54321` and use `http://127.0.0.1:54321`. Email links from the local stack open in
+  Mailpit (`http://127.0.0.1:54324`). `expo-secure-store`, `expo-web-browser` and `expo-notifications` are new native modules: rebuild the
+  development build.
+- Supabase changes in `supabase/config.toml` need `pnpm db:stop && pnpm db:start` (data is kept).
+- Onboarding writes through repositories; `seedDefaults` is for tests only (never at start-up: a second device would duplicate rows).

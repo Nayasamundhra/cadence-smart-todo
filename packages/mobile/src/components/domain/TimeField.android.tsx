@@ -5,7 +5,7 @@ import { useTheme } from '@/design/ThemeProvider';
 import { DEFAULT_TIME, dateToTime, timeToDate, type TimeFieldProps } from './timeFieldTypes';
 
 /** Android: a button showing the time that opens the system time dialog, with a Clear button. */
-export function TimeField({ value, onChange, label, testID }: TimeFieldProps) {
+export function TimeField({ value, onChange, label, clearable = true, testID }: TimeFieldProps) {
   const { space } = useTheme();
   const open = () =>
     DateTimePickerAndroid.open({
@@ -25,7 +25,7 @@ export function TimeField({ value, onChange, label, testID }: TimeFieldProps) {
         accessibilityLabel={value ? `${label}: ${value}. Change` : `Add ${label.toLowerCase()}`}
         onPress={open}
       />
-      {value !== null && (
+      {value !== null && clearable && (
         <Button
           label="Clear"
           variant="ghost"

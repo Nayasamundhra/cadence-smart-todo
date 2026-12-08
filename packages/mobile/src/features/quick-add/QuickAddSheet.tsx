@@ -280,7 +280,7 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
             paddingTop: space[2],
           }}
         >
-          <View style={{ flexDirection: 'row', flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', flex: 1 }}>
             {iconButton(Tag, 'Tags', () => setPicker('tags'), 'qa-tags')}
             {iconButton(Repeat, 'Repeat and reminders', () => setPicker('date'), 'qa-repeat')}
             {unset('date') &&
@@ -288,7 +288,7 @@ export function QuickAddSheet({ visible, context, onClose, onExpand }: QuickAddS
             {unset('priority') &&
               iconButton(Flag, 'Priority', () => setPicker('priority'), 'qa-priority')}
           </View>
-          <View style={{ marginLeft: space[2] }}>
+          <View style={{ marginLeft: space[2], flexShrink: 0 }}>
             <Button
               label="Add task"
               size="md"

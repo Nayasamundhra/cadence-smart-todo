@@ -275,8 +275,12 @@ export const outbox = sqliteTable('_outbox', {
   data: text('data'),
   guard: text('guard'),
   client_ts: text('client_ts').notNull(),
+  /** Incremented BEFORE every send: a non-zero value means "may have reached the server" (doc 04 4.14). */
   attempts: integer('attempts').notNull().default(0),
   last_error: text('last_error'),
+  /** Server-side failures of this mutation alone; at the quarantine limit it is kept but skipped (doc 08 8.3). */
+  failures: integer('failures').notNull().default(0),
+  quarantined: integer('quarantined').notNull().default(0),
 });
 
 export const syncMeta = sqliteTable('_sync_meta', {

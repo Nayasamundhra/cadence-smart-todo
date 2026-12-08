@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useRepos } from '@/data/DataProvider';
+import { useOptionalSyncEngine } from '@/data/SyncContext';
 import type { TaskItem } from '@/data/queries/tasks';
 import { haptics } from '@/services/haptics';
 import { useBulkStore } from './bulkStore';
@@ -22,6 +23,13 @@ export function useTaskRowHandlers(
   const selected = useBulkStore((s) => s.selected);
   const toggle = useBulkStore((s) => s.toggle);
   const start = useBulkStore((s) => s.start);
+  const engine = useOptionalSyncEngine();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(() => {
+    if (!engine) return;
+    setRefreshing(true);
+    void engine.requestSync('pull-to-refresh').finally(() => setRefreshing(false));
+  }, [engine]);
 
   const ref = useRef(tasks);
   useEffect(() => {
@@ -87,6 +95,8 @@ export function useTaskRowHandlers(
     onSchedule,
     onDelete,
     onMove: opts.reorderable ? onMove : undefined,
+    onRefresh: engine ? onRefresh : undefined,
+    refreshing,
     selectionMode: bulkActive,
     selectedIds: selected,
   };

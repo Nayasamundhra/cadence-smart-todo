@@ -23,7 +23,8 @@
     "db:check-registry": "node scripts/check-registry-against-db.ts",
     "db:status": "supabase status",
     "functions:serve": "supabase functions serve",
-    "ci": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+    "ci": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "test:sync-real": "node scripts/test-sync-real.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

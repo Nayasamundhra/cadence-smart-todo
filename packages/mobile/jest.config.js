@@ -15,5 +15,6 @@ module.exports = {
     '^lucide-react-native/icons/(.*)$':
       '<rootDir>/node_modules/lucide-react-native/dist/cjs/icons/$1.js',
   },
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
+  // `*.real.test.ts` need Node's own fetch and a running Supabase: Vitest runs them (vitest.real.config.ts).
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/', '\\.real\\.test\\.ts$'],
 };

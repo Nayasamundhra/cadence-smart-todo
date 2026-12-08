@@ -52,3 +52,8 @@ export { default as Undo2 } from 'lucide-react-native/icons/undo-2';
 export { default as User } from 'lucide-react-native/icons/user';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
 export { default as X } from 'lucide-react-native/icons/x';
+export { default as CloudOff } from 'lucide-react-native/icons/cloud-off';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as RefreshCw } from 'lucide-react-native/icons/refresh-cw';
+export { default as Settings } from 'lucide-react-native/icons/settings';
+export { default as Database } from 'lucide-react-native/icons/database';

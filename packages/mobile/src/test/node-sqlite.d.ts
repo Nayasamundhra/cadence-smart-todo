@@ -15,3 +15,15 @@ declare module 'node:sqlite' {
     close(): void;
   }
 }
+
+// The few Node built-ins the nightly real-server suite uses (this package does not depend on @types/node).
+declare module 'node:crypto' {
+  export function randomUUID(): string;
+}
+declare module 'node:child_process' {
+  export function execFileSync(
+    file: string,
+    args: string[],
+    options?: { encoding: 'utf8'; input?: string },
+  ): string;
+}
