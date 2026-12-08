@@ -229,11 +229,14 @@ Browse is a minimal link list (4).
 ### 9.7 Phase 3 report (4 to 8 Dec 2026)
 
 **Status: built, and checked on one Android phone against a local Supabase. Phase 3's Definition of Done is not fully met**
-(rule 9): iOS, Apple and Google sign-in, the Maestro flows, a second device and GitHub Actions have not been run. Phase 4 is
+(rule 9): iOS, Apple and Google sign-in, the Maestro flows and a second device have not been run. Phase 4 is
 not started.
 
 What was run, and where:
 
+- **GitHub Actions (8 Dec 2026):** the `ci` workflow (including the new `database` job) passed after the push, and the
+  `nightly` workflow (real-server sync and auth tests against local Supabase) passed when started by hand. The `ios-smoke`
+  workflow was started too; its result is not recorded here.
 - **Automated (this PC):** `pnpm run ci` passes (48 suites, 1,120 tests, lint and format clean); `pnpm db:test` 299
   assertions; `pnpm db:check-registry` matches (19 tables); `pnpm test:sync-real` 26 tests against local Supabase;
   `expo export` for Android and iOS and `expo-doctor` (20/20).
@@ -247,7 +250,7 @@ What was run, and where:
 | --- | --- | --- |
 | `sync_push` / `sync_pull` SQL, RLS-safe | Done | `pnpm db:test`, `pnpm db:check-registry` |
 | 15 doc 08 8.2 scenarios on the fake server (CI) | Done | `pnpm run ci`; scenario 15 in `signOut.test.ts` |
-| Same scenarios on real local Supabase (nightly) | Done locally; **never run in GitHub Actions** | `pnpm test:sync-real` (passed on 5 consecutive runs after a test-timing fix) |
+| Same scenarios on real local Supabase (nightly) | Done: passes locally and in the GitHub `nightly` workflow | `pnpm test:sync-real` (5 consecutive local runs after a test-timing fix); `nightly` run on Actions |
 | Auth: email | Done, seen on the Android phone and against real Supabase | phone run above; `authFlows.real.test.ts` |
 | Auth: Apple, Google | Built (browser OAuth on both platforms, as decided); **not run: no provider credentials** | doc 04 4.12 |
 | Wrong password | Done, seen on the phone | "Email or password is incorrect." |
@@ -286,11 +289,11 @@ Interpretations the blueprint did not settle (also in doc 04 4.15 and 4.16): the
 secure storage uses chunked `expo-secure-store` instead of the AES+MMKV pattern; the storage-used line in Settings -> Data is
 not wired. **These need the product owner's confirmation.**
 
-Other unverified or inert: the `database` job in `ci.yml` and `nightly.yml` have never run in GitHub Actions; the Maestro `-e`
+Other unverified or inert: the Maestro `-e`
 variables and `setAirplaneMode` should be checked against the current Maestro docs on first run; `ios-smoke.yml` does not yet
 pass `E2E_EMAIL` / `E2E_PASSWORD` and has no Supabase, so its flows stop at Welcome there. The Android "Open mail app" button
 opens a mail compose screen (`mailto:`). Terms and Privacy links do nothing until their URLs are set. A disabled OAuth provider
 shows a Supabase error page and the app treats it as a cancel.
 
 To close Phase 3: run the app on an iOS Simulator and a second device, run the Maestro flows (smoke, tasks, gallery, offline)
-with a test account, run the two new Actions jobs once, add Apple and Google credentials, and try the not-yet-seen items above.
+with a test account, add Apple and Google credentials, and try the not-yet-seen items above.
