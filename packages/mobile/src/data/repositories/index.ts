@@ -7,6 +7,7 @@ import { clearSeed, seedTasks } from './devSeed';
 import type { RepoContext } from './context';
 import { createProjectsRepo, createSectionsRepo, createWorkspacesRepo } from './projects';
 import { createRemindersRepo } from './reminders';
+import { createSavedFiltersRepo } from './savedFilters';
 import { createSubtasksRepo } from './subtasks';
 import { createTagsRepo } from './tags';
 import { createTasksRepo } from './tasks';
@@ -28,6 +29,7 @@ export function createRepositories(ctx: RepoContext) {
     workspaces: createWorkspacesRepo(ctx),
     projects: createProjectsRepo(ctx),
     sections: createSectionsRepo(ctx),
+    savedFilters: createSavedFiltersRepo(ctx),
     reminders: createRemindersRepo(ctx),
     comments: createCommentsRepo(ctx),
     completions: createCompletionsRepo(ctx),

@@ -10,7 +10,13 @@ import { TaskActionsProvider } from '@/features/tasks/TaskActionsProvider';
  * ROUTE_NAMES_CHANGED action for a navigator state that has already been replaced, and React Navigation reports
  * "was not handled by any navigator".
  */
-const MODAL_ROUTES: ReadonlySet<string> = new Set(['task/new', 'task/[id]/edit', 'reauth']);
+const MODAL_ROUTES: ReadonlySet<string> = new Set([
+  'task/new',
+  'task/[id]/edit',
+  'project/new',
+  'project/[id]/edit',
+  'reauth',
+]);
 
 /** The signed-in app. The data layer (database, sync) is opened by the session shell in the root layout. */
 export default function AppLayout() {

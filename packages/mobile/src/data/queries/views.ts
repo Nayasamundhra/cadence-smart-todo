@@ -9,6 +9,7 @@ import {
   type DateString,
   type LocalNow,
 } from '@cadence/shared';
+import type { SectionItem } from './lookups';
 import type { TaskItem } from './tasks';
 
 /** Screen-level shaping of query results: pure functions, no database. */
@@ -187,7 +188,8 @@ export function groupTasks(
     } else {
       const d = t.due_date;
       if (d === null) add('none', 'No date', t);
-      else if (compareDays(d, now.date) < 0) add('overdue', 'Overdue', t);
+      else if (compareDays(d, now.date) < 0 && t.completed_at === null)
+        add('overdue', 'Overdue', t);
       else if (d === now.date) add('today', 'Today', t);
       else if (diffDays(now.date, d) === 1) add('tomorrow', 'Tomorrow', t);
       else add(d, formatDayShort(d, now), t);
@@ -207,4 +209,62 @@ export function groupTasks(
     return g.title.toLowerCase();
   };
   return order.map((k) => groups.get(k)!).sort((a, b) => rank(a).localeCompare(rank(b)));
+}
+
+// ---- Project list and board (screens 19 and 22) -----------------------------------------------------------
+
+export interface ProjectColumn {
+  /** The section id, or null for "No section". */
+  id: string | null;
+  name: string;
+  isDone: boolean;
+  tasks: TaskItem[];
+}
+
+/**
+ * Split a project's tasks into one column per section, in section order. "No section" comes first and is
+ * included only when it holds a task (or the project has no sections at all, so the tasks have somewhere to be).
+ * Tasks keep the order they were given (manual order unless sorted by the caller).
+ */
+export function buildProjectColumns(
+  sections: readonly SectionItem[],
+  tasks: readonly TaskItem[],
+): ProjectColumn[] {
+  const bySection = new Map<string | null, TaskItem[]>();
+  const known = new Set(sections.map((s) => s.id));
+  for (const t of tasks) {
+    // A task whose section was deleted on another device (not yet pulled) is shown under "No section".
+    const key = t.section_id !== null && known.has(t.section_id) ? t.section_id : null;
+    const list = bySection.get(key);
+    if (list) list.push(t);
+    else bySection.set(key, [t]);
+  }
+  const columns: ProjectColumn[] = [];
+  const unsectioned = bySection.get(null) ?? [];
+  if (unsectioned.length > 0 || sections.length === 0) {
+    columns.push({ id: null, name: 'No section', isDone: false, tasks: unsectioned });
+  }
+  for (const s of sections) {
+    columns.push({
+      id: s.id,
+      name: s.name,
+      isDone: s.is_done_section === 1,
+      tasks: bySection.get(s.id) ?? [],
+    });
+  }
+  return columns;
+}
+
+/**
+ * Where a card dropped at `index` of a column lands: the neighbours it will sit between, ignoring the dragged
+ * task itself (it may already be in that column). The board and the list view both turn a drop into this.
+ */
+export function dropNeighbours(
+  column: readonly { id: string }[],
+  index: number,
+  draggedId: string,
+): { afterId: string | null; beforeId: string | null } {
+  const others = column.filter((t) => t.id !== draggedId);
+  const at = Math.max(0, Math.min(index, others.length));
+  return { afterId: others[at - 1]?.id ?? null, beforeId: others[at]?.id ?? null };
 }

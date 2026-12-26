@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type * as ReactModule from 'react';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { SCHEMES } from '@/test/renderThemed';
 import { createDataHarness, renderWithData, type DataHarness } from '@/test/renderWithData';
@@ -15,6 +15,8 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof ReactModule>('react').useEffect(effect, [effect]),
 }));
 
 // The harness clock is Tuesday 1 December 2026, 10:00 UTC.
@@ -28,7 +30,7 @@ beforeEach(async () => {
 afterEach(() => h.testDb.close());
 
 const repos = () => h.data.repos;
-async function show(ui: ReactElement, scheme: 'light' | 'dark' = 'light') {
+async function show(ui: ReactModule.ReactElement, scheme: 'light' | 'dark' = 'light') {
   return renderWithData(
     <TaskActionsProvider>
       <QuickAddProvider>{ui}</QuickAddProvider>
@@ -225,6 +227,16 @@ describe('Inbox', () => {
     await fireEvent(screen.getByTestId(`task-${a.id}`), 'longPress');
     await fireEvent.press(screen.getByTestId(`task-${a.id}`));
     expect(screen.queryByTestId('bulk-bar')).toBeNull();
+  });
+
+  it('a list that comes into view ends a selection made elsewhere, so it cannot act on tasks it does not show', async () => {
+    const a = repos().tasks.create({ title: 'A' }).value;
+    useBulkStore.getState().start('a-task-on-another-screen');
+    await show(<InboxScreen />);
+    expect(screen.queryByTestId('bulk-bar')).toBeNull();
+    await fireEvent(screen.getByTestId(`task-${a.id}`), 'longPress');
+    expect(useBulkStore.getState().active).toBe(true);
+    expect([...useBulkStore.getState().selected]).toEqual([a.id]);
   });
 
   it('bulk delete asks first, then deletes with an Undo', async () => {

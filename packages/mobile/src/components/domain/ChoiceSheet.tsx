@@ -82,7 +82,14 @@ export function ChoiceSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={title} snapPoints={['50%']} testID={testID}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      snapPoints={['50%']}
+      scrollable
+      testID={testID}
+    >
       <ScrollView>
         {noneLabel ? row(null, noneLabel) : null}
         {choices.map((c) => row(c.id, c.label, c.dot))}

@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { parseFilterDefinition, type FilterDefinition } from '@cadence/shared';
 import type { AppDb } from '../db/types';
 
 /** Small reference lists the pickers and forms read: workspaces, projects, sections, categories, tags. */
@@ -21,6 +22,15 @@ export interface ProjectItem {
   archived_at: string | null;
   open_count: number;
   done_count: number;
+  /** The earliest deadline among its open tasks, for the card's "next due" line. */
+  next_due: string | null;
+}
+export interface SavedViewItem {
+  id: string;
+  name: string;
+  icon: string;
+  /** Parsed definition, or null when it cannot be read (written by a newer app, or damaged). */
+  definition: FilterDefinition | null;
 }
 export interface SectionItem {
   id: string;
@@ -56,7 +66,9 @@ export function listProjects(db: AppDb): ProjectItem[] {
            (select count(*) from tasks t where t.project_id = p.id and t.deleted_at is null
               and t.archived_at is null and t.completed_at is null and t.parent_task_id is null) as open_count,
            (select count(*) from tasks t where t.project_id = p.id and t.deleted_at is null
-              and t.archived_at is null and t.completed_at is not null and t.parent_task_id is null) as done_count
+              and t.archived_at is null and t.completed_at is not null and t.parent_task_id is null) as done_count,
+           (select min(t.due_date) from tasks t where t.project_id = p.id and t.deleted_at is null
+              and t.archived_at is null and t.completed_at is null and t.parent_task_id is null) as next_due
       from projects p join workspaces w on w.id = p.workspace_id
      order by w.position, w.id, p.position, p.id`) as ProjectItem[];
 }
@@ -77,7 +89,8 @@ export function listCategories(db: AppDb): CategoryItem[] {
 export function listTags(db: AppDb): TagItem[] {
   return db.all(sql`
     select g.id, g.name, g.color,
-           (select count(*) from task_tags tt where tt.tag_id = g.id) as usage
+           (select count(*) from task_tags tt join tasks t on t.id = tt.task_id
+             where tt.tag_id = g.id and t.deleted_at is null) as usage
       from tags g order by lower(g.name), g.id`) as TagItem[];
 }
 
@@ -111,4 +124,27 @@ export function getPreferences(db: AppDb): PreferencesItem {
       haptics_enabled: 1,
     }
   );
+}
+
+/** Saved views in their manual order (screen 24, Browse). */
+export function listSavedViews(db: AppDb): SavedViewItem[] {
+  const rows = db.all(
+    sql`select id, name, icon, definition from saved_filters order by position, id`,
+  ) as { id: string; name: string; icon: string; definition: unknown }[];
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    icon: r.icon,
+    definition: parseFilterDefinition(
+      typeof r.definition === 'string' ? safeJson(r.definition) : r.definition,
+    ),
+  }));
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

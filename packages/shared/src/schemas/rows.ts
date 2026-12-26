@@ -262,6 +262,7 @@ export type SectionRow = z.infer<typeof sectionRow>;
 export type WorkspaceRow = z.infer<typeof workspaceRow>;
 export type CategoryRow = z.infer<typeof categoryRow>;
 export type TagRow = z.infer<typeof tagRow>;
+export type SavedFilterRow = z.infer<typeof savedFilterRow>;
 export type TaskTagRow = z.infer<typeof taskTagRow>;
 export type TaskCompletionRow = z.infer<typeof taskCompletionRow>;
 export type ReminderRow = z.infer<typeof reminderRow>;

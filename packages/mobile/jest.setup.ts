@@ -22,7 +22,36 @@ jest.mock('posthog-react-native', () => ({
  * Native modules added in Phase 1. Each is mocked at the package boundary with the library's own
  * test support where it ships one, so components still run for real.
  */
-jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
+// Reanimated's own `/mock` needs the native worklets runtime and fails to load under Jest here ("loadUnpackersWithCode"
+// of undefined), so the few members the app uses are written out: shared values are plain boxes, animated styles are
+// evaluated once, and `Animated.View` is a View.
+jest.mock('react-native-reanimated', () => {
+  const React = jest.requireActual('react') as { useRef: <V>(initial: V) => { current: V } };
+  const { View } = jest.requireActual('react-native') as { View: unknown };
+  const useSharedValue = <T>(initial: T) =>
+    React.useRef({
+      value: initial,
+      get() {
+        return this.value;
+      },
+      set(next: T) {
+        this.value = next;
+      },
+    }).current;
+  const Animated = { View, createAnimatedComponent: <C>(component: C) => component };
+  return {
+    __esModule: true,
+    default: Animated,
+    ...Animated,
+    useSharedValue,
+    isSharedValue: (v: unknown) =>
+      typeof v === 'object' && v !== null && 'value' in v && 'get' in v,
+    useAnimatedStyle: (fn: () => object) => fn(),
+    withTiming: (v: unknown) => v,
+    withSpring: (v: unknown) => v,
+    runOnJS: (fn: unknown) => fn,
+  };
+});
 // The library's mock has a `default` export but no __esModule flag, so `import BottomSheet from` needs it.
 jest.mock('@gorhom/bottom-sheet', () => ({
   __esModule: true,

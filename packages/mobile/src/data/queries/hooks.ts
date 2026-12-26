@@ -1,8 +1,16 @@
-import type { LocalNow, ReminderRow, TaskCommentRow } from '@cadence/shared';
+import type {
+  FilterDefinition,
+  LocalNow,
+  ProjectRow,
+  ReminderRow,
+  SectionRow,
+  TaskCommentRow,
+} from '@cadence/shared';
 import { useData } from '../DataProvider';
 import { useLive } from '../useLive';
 import {
   listCategories,
+  listSavedViews,
   getPreferences,
   listProjects,
   listSections,
@@ -10,6 +18,7 @@ import {
   listWorkspaces,
   tagsOfTask,
 } from './lookups';
+import { filterTasks, searchEverything } from './search';
 import {
   archivedTasks,
   completedBetween,
@@ -141,10 +150,59 @@ export function useCategories() {
 
 export function useTags() {
   const { db, bus } = useData();
-  return useLive(bus, ['tags', 'task_tags'], () => listTags(db));
+  return useLive(bus, ['tags', 'task_tags', 'tasks'], () => listTags(db));
 }
 
 export function usePreferences() {
   const { db, bus } = useData();
   return useLive(bus, ['user_preferences'], () => getPreferences(db));
+}
+
+/** One project row (name, colour, view, target date), or undefined once it is deleted. */
+export function useProject(id: string): ProjectRow | undefined {
+  const { repos, bus } = useData();
+  return useLive(bus, ['projects'], () => repos.projects.get(id), [id]);
+}
+
+export function useSection(id: string | null): SectionRow | undefined {
+  const { repos, bus } = useData();
+  return useLive(bus, ['sections'], () => (id ? repos.sections.get(id) : undefined), [id]);
+}
+
+/** Every task of a project for the list and the board, completed ones included (a done section holds them). */
+export function useProjectBoardTasks(projectId: string) {
+  const { db, bus } = useData();
+  return useLive(
+    bus,
+    TASK_ITEM_TABLES,
+    () => projectTasks(db, projectId, { includeCompleted: true }),
+    [projectId],
+  );
+}
+
+export function useSavedViews() {
+  const { db, bus } = useData();
+  return useLive(bus, ['saved_filters'], () => listSavedViews(db));
+}
+
+/** Tasks matching a filter definition. Re-runs when the definition or the clock minute changes. */
+export function useFilteredTasks(def: FilterDefinition, now: LocalNow, limit?: number) {
+  const { db, bus } = useData();
+  return useLive(
+    bus,
+    [...TASK_ITEM_TABLES, 'reminders'],
+    () => filterTasks(db, def, now, { limit }),
+    [JSON.stringify(def), now.date, now.time, limit],
+  );
+}
+
+/** Tasks, projects and tags matching the search text and filter. */
+export function useSearchResults(def: FilterDefinition, now: LocalNow) {
+  const { db, bus } = useData();
+  return useLive(
+    bus,
+    [...TASK_ITEM_TABLES, 'reminders', 'categories', 'workspaces'],
+    () => searchEverything(db, def, now),
+    [JSON.stringify(def), now.date, now.time],
+  );
 }

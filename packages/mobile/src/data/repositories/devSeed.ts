@@ -7,7 +7,7 @@ import {
   positionsBetween,
   taskTagId,
 } from '@cadence/shared';
-import { projects, sections, tags, taskTags, tasks, workspaces } from '../db/schema';
+import { projects, sections, tags, taskComments, taskTags, tasks, workspaces } from '../db/schema';
 import type { RepoContext } from './context';
 
 /**
@@ -101,6 +101,7 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
 
   let subtaskCount = 0;
   const projectIds: string[] = [];
+  const sectionIdsByProject = new Map<string, string[]>();
 
   ctx.db.transaction((tx) => {
     // Two workspaces, ten projects with three sections each, twelve tags.
@@ -140,11 +141,14 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
         )
         .run();
       const secPositions = positionsBetween(null, null, 3);
+      sectionIdsByProject.set(id, []);
       ['To do', 'Doing', 'Done'].forEach((name, s) => {
+        const sectionId = ctx.newId();
+        sectionIdsByProject.get(id)!.push(sectionId);
         tx.insert(sections)
           .values(
             ROW_SCHEMAS.sections.parse({
-              ...base(ctx.newId()),
+              ...base(sectionId),
               project_id: id,
               name,
               position: secPositions[s]!,
@@ -172,6 +176,7 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
     const positions = positionsBetween(null, null, count);
     const taskRows: Record<string, unknown>[] = [];
     const links: Record<string, unknown>[] = [];
+    const commentRows: Record<string, unknown>[] = [];
     for (let i = 0; i < count; i++) {
       const id = ctx.newId();
       const inbox = random() < 0.3;
@@ -179,13 +184,16 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
       const due = hasDate ? addDays(today, Math.floor(random() * 90) - 30) : null;
       const recurring = due !== null && random() < 0.05;
       const completed = random() < 0.15;
+      const projectId = inbox ? null : pick(projectIds);
+      // Projects have three sections (the last is the done section): spread their tasks over them.
+      const sectionId = projectId ? pick(sectionIdsByProject.get(projectId)!) : null;
       const row = ROW_SCHEMAS.tasks.parse({
         ...base(id),
         title: `${pick(WORDS)} ${pick(THINGS)} ${i + 1}`,
         notes: random() < 0.2 ? 'Seeded note for scrolling realism.' : null,
         priority: Math.floor(random() * 5),
-        project_id: inbox ? null : pick(projectIds),
-        section_id: null,
+        project_id: projectId,
+        section_id: sectionId,
         parent_task_id: null,
         category_id: null,
         goal_id: null,
@@ -203,6 +211,16 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
         source: 'import',
       });
       taskRows.push(row);
+      // About one task in seven has a comment, so search over comments is measured too.
+      if (random() < 0.15) {
+        commentRows.push(
+          ROW_SCHEMAS.task_comments.parse({
+            ...base(ctx.newId()),
+            task_id: id,
+            body: `${pick(WORDS)} the ${pick(THINGS)} before ${pick(THINGS)} (seed comment)`,
+          }),
+        );
+      }
       if (random() < 0.2) {
         const tagId = pick(tagIds);
         links.push(
@@ -243,6 +261,10 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
       tx.insert(tasks)
         .values(taskRows.slice(i, i + CHUNK) as never)
         .run();
+    for (let i = 0; i < commentRows.length; i += CHUNK)
+      tx.insert(taskComments)
+        .values(commentRows.slice(i, i + CHUNK) as never)
+        .run();
     for (let i = 0; i < links.length; i += CHUNK)
       tx.insert(taskTags)
         .values(links.slice(i, i + CHUNK) as never)
@@ -250,7 +272,9 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
   });
 
   // Tell live queries once.
-  ctx.onCommitted?.(new Set(['tasks', 'projects', 'sections', 'tags', 'task_tags', 'workspaces']));
+  ctx.onCommitted?.(
+    new Set(['tasks', 'projects', 'sections', 'tags', 'task_tags', 'task_comments', 'workspaces']),
+  );
   return { tasks: count, subtasks: subtaskCount, projects: projectIds.length };
 }
 
@@ -258,6 +282,7 @@ export function seedTasks(ctx: RepoContext, count = 5000, seed = 42): SeedResult
 export function clearSeed(ctx: RepoContext): void {
   for (const statement of [
     sql`delete from task_tags where task_id in (select id from tasks where source = 'import')`,
+    sql`delete from task_comments where task_id in (select id from tasks where source = 'import')`,
     sql`delete from tasks where source = 'import'`,
     sql`delete from sections where project_id in (select id from projects where name like 'Seed project %')`,
     sql`delete from projects where name like 'Seed project %'`,
@@ -266,5 +291,7 @@ export function clearSeed(ctx: RepoContext): void {
   ]) {
     ctx.db.run(statement);
   }
-  ctx.onCommitted?.(new Set(['tasks', 'projects', 'sections', 'tags', 'task_tags', 'workspaces']));
+  ctx.onCommitted?.(
+    new Set(['tasks', 'projects', 'sections', 'tags', 'task_tags', 'task_comments', 'workspaces']),
+  );
 }

@@ -37,6 +37,7 @@ export function TagPicker({ visible, selectedIds, onChange, onClose }: TagPicker
       onClose={onClose}
       title="Tags"
       snapPoints={['70%']}
+      scrollable
       testID="tag-picker"
     >
       <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: space[2] }}>

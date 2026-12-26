@@ -102,6 +102,7 @@ export function ProjectPicker({ visible, selectedId, onSelect, onClose }: Projec
       onClose={onClose}
       title="Project"
       snapPoints={['70%']}
+      scrollable
       testID="project-picker"
     >
       <View style={{ paddingHorizontal: layout.screenPadding, paddingBottom: space[2] }}>

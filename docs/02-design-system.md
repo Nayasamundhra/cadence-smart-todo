@@ -382,3 +382,9 @@ Where the build deviates from, or fills a gap in, the sections above, and why.
   (single sheet only); not verified: swipe feel and thresholds, a sheet opened from inside a sheet, the coloured token
   spans on a real iPhone, the native time pickers, and 200 % font scale on the new screens. Component tests run in
   Jest. The Today date uses the sans title font, not the display serif (changed on request, 2 Dec).
+- **Phase 4 components** (`components/domain`): `SwatchPicker` (the ten swatches, 44 touch targets, checked state), `IconPicker`
+  (45 Lucide icons by stored kebab-case name; `design/icons/projectIcons.ts`), `ProjectIconView`, `ProjectCard` (grid and list
+  layout, progress ring, accessible label "Name, N of M tasks done, next due ..."), `ActionSheet` (a list of choices in a sheet,
+  used for long-press menus) and `KanbanCard` (3 px priority stripe, title, up to three meta items). `Dialog` gained an optional
+  `secondary` button (testID `dialog-secondary`) for "Move tasks to Inbox". Borders use `theme.hairline`. Not checked: the new
+  screens at 200 % font scale or on an iPhone. `DragHandle` is the grip on rows of a list that can be reordered.

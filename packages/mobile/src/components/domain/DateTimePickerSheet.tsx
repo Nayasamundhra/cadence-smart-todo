@@ -87,6 +87,7 @@ export function DateTimePickerSheet({
       onClose={onClose}
       title={title}
       snapPoints={['90%']}
+      scrollable
       testID="datetime-picker"
     >
       <ScrollView

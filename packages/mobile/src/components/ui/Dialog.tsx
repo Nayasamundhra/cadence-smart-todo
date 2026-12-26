@@ -14,6 +14,8 @@ export interface DialogProps {
   destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** A second way to go ahead (for example "Move tasks to Inbox" next to "Delete tasks too"). */
+  secondary?: { label: string; onPress: () => void; destructive?: boolean };
 }
 
 /**
@@ -29,6 +31,7 @@ export function Dialog({
   destructive = true,
   onConfirm,
   onCancel,
+  secondary,
 }: DialogProps) {
   const { colors, controls, radius, space, elevation, layout } = useTheme();
   return (
@@ -75,6 +78,19 @@ export function Dialog({
             <View style={styles.action}>
               <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
             </View>
+            {secondary ? (
+              <View style={styles.action}>
+                <Button
+                  label={secondary.label}
+                  variant={secondary.destructive ? 'danger' : 'primary'}
+                  onPress={() => {
+                    if (secondary.destructive) haptics.warning();
+                    secondary.onPress();
+                  }}
+                  testID="dialog-secondary"
+                />
+              </View>
+            ) : null}
             <View style={styles.action}>
               <Button
                 label={confirmLabel}

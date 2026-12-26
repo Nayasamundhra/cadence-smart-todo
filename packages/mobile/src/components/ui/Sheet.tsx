@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Modal, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import BottomSheet, {
@@ -20,6 +20,11 @@ export interface SheetProps {
   title?: string;
   /** Fixed snap points (e.g. `['40%', '85%']`). Without them the sheet sizes itself to its content. */
   snapPoints?: (string | number)[];
+  /**
+   * The sheet holds a `ScrollView`. Vertical drags on the content then scroll it instead of moving the sheet, which
+   * still closes by dragging the grabber, tapping the backdrop or going back.
+   */
+  scrollable?: boolean;
   children: ReactNode;
   testID?: string;
 }
@@ -33,6 +38,22 @@ export interface SheetProps {
  * handling (`onRequestClose`) and a window of its own, so no provider is needed at the app root.
  * Gestures inside a Modal need their own <GestureHandlerRootView> on Android, hence the wrapper.
  */
+/** Long enough for Android to give the sheet's window the input focus. */
+const REFOCUS_MS = 150;
+
+/**
+ * An `autoFocus` field is focused before Android has given the Modal's window the input focus, and the request for the
+ * keyboard is then dropped: the caret shows but no keyboard. Ask again once the window is up.
+ */
+function openKeyboardForFocusedField() {
+  setTimeout(() => {
+    const field = TextInput.State.currentlyFocusedInput();
+    if (!field || Keyboard.isVisible()) return;
+    field.blur();
+    field.focus();
+  }, REFOCUS_MS);
+}
+
 /** Current on-screen keyboard height (0 when hidden). Uses the cross-platform Keyboard events. */
 function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
@@ -47,7 +68,15 @@ function useKeyboardHeight(): number {
   return height;
 }
 
-export function Sheet({ visible, onClose, title, snapPoints, children, testID }: SheetProps) {
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  snapPoints,
+  scrollable = false,
+  children,
+  testID,
+}: SheetProps) {
   const { colors, controls, radius, space, motion, elevation } = useTheme();
   const reduceMotion = useReduceMotion();
   // The library's own keyboard handling does nothing inside a Modal on Android (the keyboard covered
@@ -63,6 +92,12 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
       ? Math.min((parseFloat(p) / 100) * windowHeight, maxSheetHeight)
       : p,
   );
+  // `BottomSheetView` is absolutely positioned with no bottom edge, so without a limit a ScrollView inside grows to its
+  // full content, never scrolls, and everything below the sheet's edge is out of reach.
+  const handleHeight = space[2] * 2 + controls.grabber.height;
+  const firstSnap = fittedSnapPoints?.[0];
+  const contentMaxHeight =
+    (typeof firstSnap === 'number' ? firstSnap : maxSheetHeight) - handleHeight;
   const ref = useRef<BottomSheet>(null);
   // Stays mounted while the close animation runs, then unmounts.
   const [mounted, setMounted] = useState(visible);
@@ -75,7 +110,10 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
   if (visible && !mounted) setMounted(true);
 
   useEffect(() => {
-    if (!visible) ref.current?.close();
+    if (visible || !ref.current) return;
+    // The field that had the keyboard goes away with the sheet; Android leaves the keyboard up otherwise.
+    Keyboard.dismiss();
+    ref.current.close();
   }, [visible]);
 
   const handleClosed = useCallback(() => {
@@ -130,6 +168,7 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
       navigationBarTranslucent
       // The Android back button closes the sheet before anything else pops (doc 04 section 4.12).
       onRequestClose={() => ref.current?.close()}
+      onShow={openKeyboardForFocusedField}
     >
       <GestureHandlerRootView style={styles.fill}>
         <BottomSheet
@@ -139,6 +178,7 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
             ? { snapPoints: fittedSnapPoints, enableDynamicSizing: false }
             : { enableDynamicSizing: true })}
           enablePanDownToClose
+          enableContentPanningGesture={!scrollable}
           bottomInset={keyboardHeight}
           onClose={handleClosed}
           backdropComponent={renderBackdrop}
@@ -159,6 +199,7 @@ export function Sheet({ visible, onClose, title, snapPoints, children, testID }:
           <BottomSheetView
             testID={testID}
             style={{
+              maxHeight: contentMaxHeight,
               paddingHorizontal: space[5],
               paddingBottom: space[8],
               gap: space[4],

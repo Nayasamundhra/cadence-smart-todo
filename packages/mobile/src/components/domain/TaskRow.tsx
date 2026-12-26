@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, {
   SwipeDirection,
   type SwipeableMethods,
@@ -19,6 +19,7 @@ import {
 import { useTheme } from '@/design/ThemeProvider';
 import type { SwatchKey } from '@/design/tokens';
 import { haptics } from '@/services/haptics';
+import { DragHandle, type RowDragHandlers } from './DragHandle';
 import { taskAccessibilityLabel, taskMetaItems } from './taskRowMeta';
 
 export interface TaskRowProps {
@@ -39,8 +40,16 @@ export interface TaskRowProps {
   onDelete?: (id: string) => void;
   /** Manual-order lists: move up or down one place (the non-drag alternative, doc 02 2.9). */
   onMove?: (id: string, direction: 'up' | 'down') => void;
+  /** Inside a project: choose another section (the non-drag alternative to dragging across sections). */
+  onMoveToSection?: (id: string) => void;
+  /** Shows a drag handle that reports to these (keep the object stable). */
+  drag?: RowDragHandlers;
+  /** This row is being dragged: fade it where it was. */
+  dimmed?: boolean;
   testID?: string;
 }
+
+const DIMMED_VEIL = 0.65;
 
 /** Equal when every displayed field is equal, so a live re-query does not re-render every row. */
 function sameTask(a: TaskItem, b: TaskItem): boolean {
@@ -61,6 +70,9 @@ function TaskRowImpl({
   onSchedule,
   onDelete,
   onMove,
+  onMoveToSection,
+  drag,
+  dimmed = false,
   testID,
 }: TaskRowProps) {
   const theme = useTheme();
@@ -175,6 +187,7 @@ function TaskRowImpl({
                     { name: 'moveDown', label: 'Move down' },
                   ]
                 : []),
+              ...(onMoveToSection ? [{ name: 'moveToSection', label: 'Move to section' }] : []),
             ]
       }
       onAccessibilityAction={(e) => {
@@ -183,6 +196,7 @@ function TaskRowImpl({
         else if (e.nativeEvent.actionName === 'delete') onDelete?.(task.id);
         else if (e.nativeEvent.actionName === 'moveUp') onMove?.(task.id, 'up');
         else if (e.nativeEvent.actionName === 'moveDown') onMove?.(task.id, 'down');
+        else if (e.nativeEvent.actionName === 'moveToSection') onMoveToSection?.(task.id);
         else onPress(task.id);
       }}
       onPress={() => onPress(task.id)}
@@ -193,7 +207,7 @@ function TaskRowImpl({
         alignItems: 'flex-start',
         minHeight: layout.rowMinHeight,
         paddingLeft: space[2],
-        paddingRight: layout.screenPadding,
+        paddingRight: drag && !selectionMode ? space[1] : layout.screenPadding,
         paddingVertical: space[1],
         backgroundColor: selected ? colors.accentSoft : pressed ? colors.surfaceAlt : colors.bg,
       })}
@@ -240,6 +254,20 @@ function TaskRowImpl({
           )}
         </View>
       )}
+      {drag && !selectionMode ? (
+        <DragHandle
+          taskId={task.id}
+          handlers={drag}
+          testID={testID ? `${testID}-drag` : undefined}
+        />
+      ) : null}
+      {/* A veil rather than a see-through row: the swipe actions lie right behind it. */}
+      {dimmed ? (
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: DIMMED_VEIL }]}
+        />
+      ) : null}
     </Pressable>
   );
 
@@ -342,5 +370,8 @@ export const TaskRow = memo(
     a.onToggleComplete === b.onToggleComplete &&
     a.onSchedule === b.onSchedule &&
     a.onDelete === b.onDelete &&
-    a.onMove === b.onMove,
+    a.onMove === b.onMove &&
+    a.onMoveToSection === b.onMoveToSection &&
+    a.drag === b.drag &&
+    a.dimmed === b.dimmed,
 );

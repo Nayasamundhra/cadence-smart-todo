@@ -297,3 +297,38 @@ shows a Supabase error page and the app treats it as a cancel.
 
 To close Phase 3: run the app on an iOS Simulator and a second device, run the Maestro flows (smoke, tasks, gallery, offline)
 with a test account, add Apple and Google credentials, and try the not-yet-seen items above.
+
+### 9.8 Phase 4 report (8 Dec 2026, checked again and completed 26 Dec 2026)
+
+**Status: built and checked on the Android phone. Not seen running on iOS.** Phase 5 is not started. "Phone" is the Galaxy S21 FE
+with a development build.
+
+| Definition of Done item | State | Evidence |
+| --- | --- | --- |
+| Project progress matches counts | Done | Phone: "0 of 4 done" for 4 open tasks, 1 of 4 after a drop into the done section, 0 of 4 after Undo, "52 of 349 done" on a seeded project. Tests: `projectScreens.test.tsx`, `browseAndForm.test.tsx`, `boardAndViews.test.ts` |
+| Board drag works | Done on Android; **iOS not seen** | Phone: a card moved within a column and into another (with sideways auto-scroll); downward auto-scroll in a 116-card column; a drop into a done section completed the task and Undo reversed both (also in the local Supabase). Tests: `boardDrag.test.ts`, `useBoardDrag.test.tsx`, `boardAndViews.test.ts` |
+| List drag across sections | Done on Android; **iOS not seen** | Phone: a row moved into another section by its handle, and the new order was in the local Supabase; reordering within a section; auto-scroll in a long list. Tests: `listDrag.test.ts`, `ProjectTaskList.test.tsx` |
+| Accessibility alternative to drag | Done (tests); **not tried with TalkBack or VoiceOver** | `projectScreens.test.tsx`: Move up / down / to section as menu items and screen-reader actions |
+| Saved view persists and syncs | Done | Phone: a view with a filter and Group by was saved and its row was in the local Supabase. Tests: `savedViews.test.ts`, `savedViews.real.test.ts`, `searchScreens.test.tsx` |
+| Search under 100 ms on 5,000 tasks | Done | Phone, 5,000 tasks and 1,502 subtasks: 16 to 48 ms over 16 searches. This is the query only, not the typing delay or drawing. `search.test.ts` asserts it in Node |
+| Search covers titles, notes, comments | Done (tests) | `search.test.ts`, `searchScreens.test.tsx` |
+| Workspaces, smart lists, categories and tags, filter sheet | Done | Phone: filter sheet scrolls and applies, Overdue list, Projects, Categories. Tests: `browseAndForm.test.tsx`, `OrganizeScreen.test.tsx`, `searchScreens.test.tsx`, `filter.test.ts` |
+| Light and dark | Done | both seen on the phone (Browse, project list and board, Search, filter sheet); screen tests run under `SCHEMES` |
+| 200 % text | Done, one small fault | Phone: Browse, project list and board, filter sheet, Categories, Projects: nothing overlaps. A title that wraps to two lines loses about 3 px of its last line (shared `ScreenHeader`) |
+| Empty, error and offline states | Done (tests); missing project seen on the phone | screen tests |
+| Typecheck, lint, format, tests | Done | shared 401 tests; mobile 59 suites, 1,296 tests |
+| Both bundles build | Done | `expo export` for Android and iOS, 11 MB each |
+| Database | Done | pgTAP 299 of 299 on a schema-only copy; registry matches (19 tables); `pnpm test:sync-real` 29 of 29. No migration was added |
+
+Faults found on the phone and fixed on 26 Dec (tests had not caught them): a board drop did nothing; dragging stalled on a
+350-card board; the row being dragged showed its swipe colours; quick add opened without the keyboard; tall sheets could
+not scroll; a bulk selection survived leaving its screen; Search and saved views could start a selection but had no bar to act on
+it. Causes are in doc 04 4.17.
+
+Decisions to confirm with the product owner: search is `LIKE`, not FTS5 (doc 04 4.17); a card dropped in the "done" section is
+completed and one moved out is reopened (doc 03 3.13); the workspace switcher is a chip row plus a manage sheet; the four smart
+lists cannot be edited permanently; Project details has no Calendar segment and Browse no AI entry yet (Phase 9).
+
+Still open: everything on iOS; TalkBack and VoiceOver; the Maestro flow `e2e/organize.yaml` (written, never run); the clipped
+two-line title at 200 %. Known quirk, cause not found: if a long press is the last touch before a link opens another screen, the
+first tap after coming back is lost (not reproduced when the other screen is opened by tapping). `npx expo-doctor` reports 8 packages with newer patch versions; they were not upgraded.

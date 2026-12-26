@@ -14,6 +14,7 @@ import { groupTasks, sortTasks, type GroupBy, type SortBy } from '@/data/queries
 import { ArrowUpDown, ListChecks, SlidersHorizontal } from '@/design/icons/lucide';
 import { useTheme } from '@/design/ThemeProvider';
 import { useQuickAdd } from '@/features/quick-add/QuickAddProvider';
+import { useActiveWorkspaceId } from '@/features/browse/workspaceFilter';
 import { BulkBar } from '../BulkBar';
 import { useTaskRowHandlers } from '../useTaskRowHandlers';
 
@@ -39,7 +40,9 @@ export function AllTasksScreen() {
   const quickAdd = useQuickAdd();
   const workspaces = useWorkspaces();
   const categories = useCategories();
-  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  // Starts on the workspace chosen in Browse (O-01); the chips below still change it for this visit.
+  const activeWorkspace = useActiveWorkspaceId();
+  const [workspaceId, setWorkspaceId] = useState<string | null>(activeWorkspace);
   const [groupBy, setGroupBy] = useState<GroupBy>('project');
   const [sortBy, setSortBy] = useState<SortBy>('manual');
   const open = useOpenTasks(workspaceId);

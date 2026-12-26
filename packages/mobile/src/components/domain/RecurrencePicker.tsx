@@ -93,6 +93,7 @@ export function RecurrencePicker({
       onClose={onClose}
       title="Repeat"
       snapPoints={['85%']}
+      scrollable
       testID="recurrence-picker"
     >
       <ScrollView

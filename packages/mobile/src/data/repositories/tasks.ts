@@ -432,6 +432,60 @@ export function reorderTask(r: Recorder, id: string, target: ReorderTarget): Tas
   return asTask(moveInList(r, 'tasks', id, target, list));
 }
 
+// ---- placing on a board ------------------------------------------------------------------------------
+
+export interface PlaceTarget {
+  project_id: string | null;
+  section_id: string | null;
+  /** The task that will sit directly above the placed task in the destination list, or null for the top. */
+  afterId: string | null;
+  /** The task that will sit directly below it, or null for the bottom. */
+  beforeId: string | null;
+}
+
+/**
+ * Put a task in a section of a project at an exact place in that list: the Kanban drop (screen 22), the
+ * list view's "Move to section..." and Move up / Move down. One transaction. A task that changes list is first
+ * appended to the destination (which also moves its subtasks), then positioned between its neighbours.
+ */
+export function placeTask(r: Recorder, id: string, target: PlaceTarget): TaskRow {
+  const task = liveTask(r, id);
+  if (task.parent_task_id !== null) throw invalid('A subtask stays with its parent');
+  for (const neighbour of [target.afterId, target.beforeId]) {
+    if (neighbour === null) continue;
+    const n = liveTask(r, neighbour);
+    if (
+      n.project_id !== target.project_id ||
+      n.section_id !== target.section_id ||
+      n.parent_task_id !== null
+    ) {
+      throw invalid('That neighbour is not in the destination list');
+    }
+  }
+  if (task.project_id !== target.project_id || task.section_id !== target.section_id) {
+    updateTask(r, id, { project_id: target.project_id, section_id: target.section_id });
+  }
+  return reorderTask(r, id, { afterId: target.afterId, beforeId: target.beforeId });
+}
+
+/**
+ * The board drop: place the task, then apply the "done section" rule of screen 22. Dropping into a done section
+ * completes the task; dropping a task that is in a done section somewhere else reopens it, so a column named
+ * "Done" never holds an open task and no other column holds the tasks that were done.
+ * (A recurring task completes by advancing to its next date, so it stays open: see doc 03 3.13.)
+ */
+export function placeOnBoard(r: Recorder, id: string, target: PlaceTarget): TaskRow {
+  const before = liveTask(r, id);
+  const wasDone =
+    before.section_id !== null && r.get('sections', before.section_id).is_done_section === true;
+  let placed = placeTask(r, id, target);
+  const isDone =
+    target.section_id !== null && r.get('sections', target.section_id).is_done_section === true;
+  if (isDone && placed.completed_at === null) placed = completeTask(r, id);
+  else if (!isDone && wasDone && placed.completed_at !== null) placed = reopenTask(r, id);
+  return placed;
+}
+
 // ---- the repository --------------------------------------------------------------------------------
 
 export function createTasksRepo(ctx: RepoContext) {
@@ -466,6 +520,10 @@ export function createTasksRepo(ctx: RepoContext) {
         updateTask(r, id, { project_id: dest.project_id, section_id: dest.section_id ?? null }),
       ),
     reorder: (id: string, target: ReorderTarget) => one((r) => reorderTask(r, id, target)),
+    /** Put a task in a project section at an exact place (list view and board). */
+    place: (id: string, target: PlaceTarget) => one((r) => placeTask(r, id, target)),
+    /** The board drop: place, then complete or reopen according to the done-section rule. */
+    placeOnBoard: (id: string, target: PlaceTarget) => one((r) => placeOnBoard(r, id, target)),
 
     /** Bulk mode (T-14): each call is one transaction and one undo for the whole selection. */
     bulk: {

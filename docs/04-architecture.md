@@ -657,3 +657,48 @@ Code in `packages/mobile/src/data/sync/`, wire contract in `packages/shared/src/
   the code verifier from `Math.random` and sends the challenge unhashed ("plain"), and logs "WebCrypto API is not supported". The shim
   adds `crypto.getRandomValues` and `crypto.subtle.digest` from `expo-crypto` only where missing. Found on a device on 8 Dec 2026; if that
   warning ever appears again, PKCE has silently degraded.
+
+## 4.17 Implementation notes (Phase 4: search, filters, saved views, board)
+
+- **Search is `LIKE`, not FTS5** (the blueprint said FTS5 "if available"). A case-insensitive `LIKE` over `tasks.title`,
+  `tasks.notes` and an `exists` over `task_comments.body` took a median of 5 to 13 ms (worst run 17 ms; 31 ms for "every open
+  task, sorted by due") on the 5,000-task seed in Node's SQLite (`search.test.ts`, which asserts under 100 ms). Why: no trigger
+  on every synced write, nothing that could be missing on a device, and no second index to rebuild after a pull. The cost: no
+  stemming, and case folding is ASCII only (SQLite's `LIKE`). Several words must all match (each anywhere in title, notes or
+  a comment); wildcard characters typed by the person are escaped. **Not measured on a phone**, which will be slower: if it is
+  over 100 ms there, FTS5 is the next step (the query is in one function, `filterConditions`).
+- **One filter model** (`packages/shared/src/schemas/filter.ts`): `{ where, sort, groupBy }`. The Search screen, the filter
+  sheet, saved views and smart lists all build a `FilterDefinition`, validated with Zod, and run it with `filterTasks`
+  (`data/queries/search.ts`). Dates are stored as presets ("next 7 days") and resolved against the day the view is opened, so
+  a saved view stays correct tomorrow. A definition that does not parse (written by a newer app) shows "This view cannot be
+  read" and is never deleted. "Overdue" uses the Today rules of doc 01 1.3.
+- **Saved views** go through `repos.savedFilters` (one write path) and sync like any row; covered by `savedViews.test.ts`
+  (fake server: created on one device, appears on another, edits and deletes converge) and `savedViews.real.test.ts`
+  (local Supabase).
+- **Placing a card** is `placeTask` / `placeOnBoard` (`repositories/tasks.ts`): one transaction that checks both neighbours are
+  in the destination list, moves the task (with its subtasks) if the list changes, then positions it between the neighbours
+  with fractional positions. Subtasks cannot be placed on a board.
+- **Board drag** is split so each part is testable: `boardDrag.ts` (pure geometry: which column and slot a point is over, edge
+  scrolling), `useBoardDrag.ts` (state machine: begin, move, end, cancel; calls `onDrop`) and `KanbanBoard.tsx` (layout
+  measurement and the gesture: `usePanGesture` with `activateAfterLongPress`, `runOnJS: true`, from react-native-gesture-handler
+  3.x, checked against the installed type definitions). The finger position is `absoluteX/Y` minus the board's window origin
+  (`measureInWindow` at gesture start), because the detector's host view uses `display: contents`. The ScrollViews are disabled
+  while a card is held. On the Android phone the long press wins against both ScrollViews (26 Dec 2026); iOS is not checked.
+  **Two faults that only a device showed:** (1) a `useAnimatedStyle` that mentions `drag.floatingX` captures the whole `drag`
+  object, and Worklets then freezes everything in it, refs included ("Tried to modify key `current` of an object which has been
+  already passed to a worklet"): the card followed the finger but its landing place never changed. Take shared values out of
+  an object before a worklet uses them. (2) On a 350-card board every change of landing place re-rendered all cards and the drag
+  stalled, so `KanbanCard` is memoised and must be given stable callbacks.
+- **List drag** has the same split: `listDrag.ts` (pure geometry over the flat list of headers and rows), `ProjectTaskList.tsx`
+  (row positions from FlashList's `getLayout`, floating copy, landing line, auto-scroll) and `components/domain/DragHandle.tsx`
+  (`usePanGesture` after a 120 ms hold). `TaskList` passes `drag` to rows; keep that object stable, because rows are memoised.
+- **Sheets that scroll.** `BottomSheetView` is absolutely positioned with no bottom edge, so a `ScrollView` inside it grew to its
+  full content and never scrolled: anything taller than the sheet was out of reach. `Sheet` now limits its content to its own
+  height, and a sheet that holds a `ScrollView` must pass `scrollable` (content drags scroll; the grabber still closes it).
+- **Keyboard in sheets (Android).** An `autoFocus` field in a sheet showed a caret but no keyboard, because it was focused before
+  the Modal's window had the input focus. `Sheet` asks again in `onShow` (after 150 ms), and closes the keyboard when it closes.
+- **Bulk selection** is one store for the whole app, so `useTaskRowHandlers` ends it when a list comes into view. Otherwise the next
+  screen offered to delete tasks that were not on it. Every screen that uses those handlers must also render `BulkBar`. Any test
+  that mocks `expo-router` and renders such a list must mock `useFocusEffect`.
+- **Jest and Reanimated.** `react-native-reanimated/mock` cannot load under Jest here (it needs the native worklets runtime),
+  so `jest.setup.ts` now defines the few members the app uses (shared values, `useAnimatedStyle`, `Animated.View`).

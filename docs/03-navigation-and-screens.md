@@ -428,3 +428,47 @@ the splash and auth-callback screens). Differences and additions:
   with Try again and Continue with my tasks.
 - **Rejected changes** show a snackbar and are listed under Settings -> Data.
 - **Not built:** the storage-used line, an offline banner on screens, and disabling AI actions while offline (Phase 9).
+
+## 3.13 Implementation notes (Phase 4: organisation)
+
+Screens 18 (Projects), 19 and 22 (Project details as List and Board), 20 (Project create/edit), 21 (Categories &
+tags), 24 (Search and filters) and the Browse tab are built. Differences and additions:
+
+- **Routes:** `/projects`, `/project/[id]` (`?view=board|list`), `/project/new` and `/project/[id]/edit` (modals), `/organize`,
+  `/search` (`?tag=`, `?category=`, `?q=`), `/view/[id]` (a saved view id or a smart list id: `overdue`, `high-priority`,
+  `no-date`, `recently-completed`).
+- **Workspaces switcher (O-01)** is a chip row on Browse (All, one per workspace, "Manage" opens a sheet to add, rename,
+  recolour, reorder, archive and restore). The choice is remembered (`workspace.filter`) and also limits Projects, All tasks
+  (as its starting chip) and Search (as a chip that can be removed, and that is saved with a view; Inbox tasks belong to no
+  workspace, so they appear once it is removed). There is no separate drawer.
+- **Smart lists (O-08)** are the four in `SMART_LISTS` (shared package). They are definitions, not rows, so they are the same
+  on every device and cannot be renamed or deleted; their filters can be edited for the visit only. Saved views are rows
+  (`saved_filters`) and sync.
+- **Board.** Cards are dragged by a 300 ms long press; the board scrolls sideways (snap per column), each column scrolls
+  down, and the board auto-scrolls near an edge. The drop line is absolutely positioned, so nothing reflows while dragging.
+  **Accessible alternative:** every card has a menu and screen-reader actions "Move up", "Move down" and "Move to section", and
+  every column a menu with Rename, Move left / right, Mark as done section and Delete. Both end in the same repository call
+  (`tasks.placeOnBoard`).
+- **Done section rule (not in the blueprint; please confirm):** a card dropped into the section marked "done" is completed
+  (a recurring task advances to its next date instead, as with any completion); a card moved out of it is reopened. Deleting a
+  section moves its tasks to "No section" (O-03).
+- **List view** has collapsible sections, per-section menus, "Move to section" and "Move up / down" within a section, and an
+  Add section row. **Tasks are dragged by a handle at the end of the row**, within a section or into another (a long press on
+  a row starts bulk selection, so it cannot also start a drag). A drop on a collapsed section goes to its end.
+- **Sorted views.** Under any sort but Manual order there are no handles and no Move up / Move down, because the places on
+  screen are not the stored order; Move to section, and dragging a card to another column, still work.
+- **Sort** (project menu) is for the visit only; it is not stored on the project.
+- **Not built:** the Calendar segment of Project details, the AI entry points on Browse and Project details (Phase 9), a
+  stored sort per project, and drag-to-reorder of projects or categories (they have Move up / Move down).
+- **Filter sheet** has everything in screen 24, including workspace, a range between two days and Group by. A grouped view
+  shows headers in Search and in `/view/[id]`. Search shows at most 100 tasks and says so; a saved view shows them all.
+- **An empty project** shows the empty state only when it has no sections and is in List view, so a new project can be set up
+  with sections or on the board first.
+- **Not in Search yet:** habits and goals (their screens come in Phase 7).
+- **Categories & tags** rows can be swiped to delete (it asks first, with the count); reordering is Move up / Move down for
+  categories, and tags are always alphabetical (they have no stored order).
+- **Search** looks at titles, notes and comments of tasks and the names of projects and tags (doc 04 4.17). Recent searches
+  (the last 8 submitted) are kept on the device only.
+- Deleting a project from its edit form also closes the project screen under it. A project deleted on another device while
+  its screen is open shows "This project no longer exists" with a
+  back button instead of closing itself.

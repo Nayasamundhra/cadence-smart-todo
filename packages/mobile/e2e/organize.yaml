@@ -1,0 +1,66 @@
+# Phase 4 flow: Browse, create a project, add a task, switch to the board, search. WRITTEN, NOT RUN: check the
+# steps on first run (docs/09 section 9.8). Needs a signed-in test account, as tasks.yaml.
+# __APP_ID__ is replaced with the bundle id, as in smoke.yaml.
+appId: __APP_ID__
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible:
+        id: 'welcome'
+    commands:
+      - tapOn:
+          id: 'have-account'
+      - tapOn: 'Email'
+      - inputText: ${E2E_EMAIL}
+      - tapOn: 'Password'
+      - inputText: ${E2E_PASSWORD}
+      - hideKeyboard
+      - tapOn:
+          id: 'login-submit'
+- assertVisible:
+    id: 'screen-today'
+- tapOn:
+    id: 'tab-browse'
+- assertVisible:
+    id: 'screen-browse'
+- takeScreenshot: 20-browse
+# A new project
+- tapOn:
+    id: 'browse-create-project'
+- assertVisible:
+    id: 'screen-project-form'
+- tapOn:
+    id: 'project-name'
+- inputText: 'Garden'
+- hideKeyboard
+- tapOn:
+    id: 'project-save'
+- assertVisible:
+    id: 'screen-browse'
+# Open it, switch to the board, add a section
+- tapOn: 'Garden.*'
+- assertVisible:
+    id: 'screen-project'
+- tapOn: 'Board'
+- takeScreenshot: 21-board
+- tapOn:
+    id: 'board-add-section'
+- tapOn:
+    id: 'section-name'
+- inputText: 'To do'
+- tapOn:
+    id: 'section-save'
+- assertVisible: 'To do'
+- back
+# Search
+- tapOn:
+    id: 'browse-search'
+- assertVisible:
+    id: 'screen-search'
+- tapOn:
+    id: 'search-input'
+- inputText: 'Garden'
+- assertVisible: 'Garden'
+- takeScreenshot: 22-search

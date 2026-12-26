@@ -155,3 +155,17 @@ Notes that save time:
   development build.
 - Supabase changes in `supabase/config.toml` need `pnpm db:stop && pnpm db:start` (data is kept).
 - Onboarding writes through repositories; `seedDefaults` is for tests only (never at start-up: a second device would duplicate rows).
+- Phase 4 organisation: Browse, Projects, Project details (list and Kanban board), Categories & tags, Search, saved views and smart
+  lists are in `features/browse`, `features/projects`, `features/organize`, `features/search` (doc 03 3.13, doc 04 4.17). Search is `LIKE`
+  in `data/queries/search.ts`, not FTS5. Filters, saved views and smart lists share the `FilterDefinition` in `packages/shared/src/schemas/filter.ts`;
+  saved views are written only through `repos.savedFilters`. A board drop is `repos.tasks.placeOnBoard` (never `updateTask` plus `reorder` in a screen).
+  The workspace switcher's choice is `useActiveWorkspaceId()` (`features/browse/workspaceFilter.ts`).
+- Project list drag is `ProjectTaskList` + `listDrag.ts` + `DragHandle`; the board is `KanbanBoard` + `boardDrag.ts`. Both end in `placeOnBoard`.
+- A `Sheet` with a `ScrollView` inside must pass `scrollable`, or it cannot scroll and its lower content is out of reach (doc 04 4.17).
+- Dynamic icons by stored name: use `ProjectIconView` / `design/icons/projectIcons.ts` (add the icon to `lucide.ts` first). Borders in screen code use `theme.hairline`.
+- Jest and Reanimated: the library's `/mock` does not load here, so `jest.setup.ts` defines the members the app uses. Gesture-handler screens in tests need a
+  `GestureHandlerRootView` around them (`projectScreens.test.tsx`). Menus are tested with `fireEvent(getByTestId('<menu testID>'), 'pressAction', { nativeEvent: { event } })`.
+- `pnpm db:test` test 54 of `003_constraints_and_triggers` counts all rows, so it fails on a local database that holds data from manual testing. Run it
+  after `pnpm db:reset` (this deletes local accounts), or without losing anything against a schema-only copy: `pg_dump -s` into a scratch
+  database as `supabase_admin`, then `npx supabase test db --db-url <scratch url>`, then drop it.
+- `expo start` also rewrites `packages/mobile/tsconfig.json`; revert it before committing (`git checkout packages/mobile/tsconfig.json`).

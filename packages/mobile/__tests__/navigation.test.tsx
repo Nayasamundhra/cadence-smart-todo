@@ -82,6 +82,20 @@ describe('the gate', () => {
     expect(await screen.findByTestId('screen-browse', undefined, { timeout: 20_000 })).toBeTruthy();
   });
 
+  // Phase 4 routes: each opens on its own screen (a project that does not exist shows its own message).
+  it.each([
+    { path: '/projects', testId: 'screen-projects' },
+    { path: '/project/new', testId: 'screen-project-form' },
+    { path: '/organize', testId: 'screen-organize' },
+    { path: '/search', testId: 'screen-search' },
+    { path: '/view/overdue', testId: 'screen-view' },
+    { path: '/project/00000000-0000-4000-8000-00000000dead', testId: 'screen-project-missing' },
+  ])('opens $path for a signed-in user', async ({ path, testId }) => {
+    signedInAndOnboarded();
+    await renderRouter('./app', { initialUrl: path });
+    expect(await screen.findByTestId(testId, undefined, { timeout: 20_000 })).toBeTruthy();
+  });
+
   it.each(TABS)('reaches $label once signed in', async ({ path, testId }) => {
     signedInAndOnboarded();
     await renderRouter('./app');

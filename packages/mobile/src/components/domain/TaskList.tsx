@@ -5,6 +5,7 @@ import type { LocalNow } from '@cadence/shared';
 import { ListHeader } from '@/components/ui/ListHeader';
 import type { TaskItem } from '@/data/queries/tasks';
 import { useTheme } from '@/design/ThemeProvider';
+import type { RowDragHandlers } from './DragHandle';
 import { TaskRow } from './TaskRow';
 
 /** One line of a task list: a section header, a task row, or a custom element (such as an "Add section" row). */
@@ -63,6 +64,12 @@ export interface TaskListProps {
   onSchedule?: (id: string) => void;
   onDelete?: (id: string) => void;
   onMove?: (id: string, direction: 'up' | 'down') => void;
+  onMoveToSection?: (id: string) => void;
+  /** Rows get a drag handle that reports to these (keep the object stable). */
+  drag?: RowDragHandlers;
+  /** The row being dragged, shown faded in its old place. */
+  draggingId?: string | null;
+  scrollEnabled?: boolean;
   /** Pull to refresh: asks the sync engine for a pull. */
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -100,6 +107,10 @@ export function TaskList(props: TaskListProps) {
     onSchedule,
     onDelete,
     onMove,
+    onMoveToSection,
+    drag,
+    draggingId,
+    scrollEnabled,
     onEndReached,
     onRefresh,
     refreshing,
@@ -121,7 +132,8 @@ export function TaskList(props: TaskListProps) {
       data={entries as ListEntry[]}
       keyExtractor={(e) => e.key}
       getItemType={(e) => e.kind}
-      extraData={`${selectionMode}:${selectedIds?.size ?? 0}:${now.date}:${now.time}`}
+      extraData={`${selectionMode}:${selectedIds?.size ?? 0}:${now.date}:${now.time}:${draggingId ?? ''}:${drag !== undefined}`}
+      scrollEnabled={scrollEnabled}
       ListHeaderComponent={header}
       contentContainerStyle={{ paddingBottom: bottomInset ?? space[16] }}
       keyboardShouldPersistTaps="handled"
@@ -146,6 +158,9 @@ export function TaskList(props: TaskListProps) {
             onSchedule={onSchedule}
             onDelete={onDelete}
             onMove={onMove}
+            onMoveToSection={onMoveToSection}
+            drag={drag}
+            dimmed={draggingId === item.task.id}
             testID={`task-${item.task.id}`}
           />
         );

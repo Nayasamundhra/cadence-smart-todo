@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { Keyboard } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useRepos } from '@/data/DataProvider';
 import { useOptionalSyncEngine } from '@/data/SyncContext';
 import type { TaskItem } from '@/data/queries/tasks';
@@ -23,6 +24,14 @@ export function useTaskRowHandlers(
   const selected = useBulkStore((s) => s.selected);
   const toggle = useBulkStore((s) => s.toggle);
   const start = useBulkStore((s) => s.start);
+  // The selection is one store for the whole app: a list that comes into view ends it, or it would offer to delete tasks
+  // that are not on it.
+  useFocusEffect(
+    useCallback(() => {
+      const bulk = useBulkStore.getState();
+      if (bulk.active) bulk.exit();
+    }, []),
+  );
   const engine = useOptionalSyncEngine();
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(() => {
@@ -49,7 +58,10 @@ export function useTaskRowHandlers(
     (id: string) => {
       haptics.medium();
       if (useBulkStore.getState().active) toggle(id);
-      else start(id);
+      else {
+        Keyboard.dismiss(); // in Search it would cover the bulk bar
+        start(id);
+      }
     },
     [start, toggle],
   );

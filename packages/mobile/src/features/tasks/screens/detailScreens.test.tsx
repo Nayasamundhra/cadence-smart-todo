@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type * as ReactModule from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { SCHEMES } from '@/test/renderThemed';
 import { createDataHarness, renderWithData, type DataHarness } from '@/test/renderWithData';
@@ -13,6 +13,8 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof ReactModule>('react').useEffect(effect, [effect]),
 }));
 
 // The harness clock is Tuesday 1 December 2026, 10:00 UTC.
@@ -25,7 +27,7 @@ beforeEach(async () => {
 afterEach(() => h.testDb.close());
 
 const repos = () => h.data.repos;
-async function show(ui: ReactElement, scheme: 'light' | 'dark' = 'light') {
+async function show(ui: ReactModule.ReactElement, scheme: 'light' | 'dark' = 'light') {
   return renderWithData(
     <TaskActionsProvider>
       <QuickAddProvider>{ui}</QuickAddProvider>
