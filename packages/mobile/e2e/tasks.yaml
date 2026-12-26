@@ -22,6 +22,11 @@ appId: __APP_ID__
       - hideKeyboard
       - tapOn:
           id: 'login-submit'
+      # The first sign-in downloads the account's data, which takes longer than the default wait.
+      - extendedWaitUntil:
+          visible:
+            id: 'screen-today'
+          timeout: 60000
 - assertVisible:
     id: 'screen-today'
 

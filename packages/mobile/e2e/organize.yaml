@@ -1,5 +1,5 @@
-# Phase 4 flow: Browse, create a project, add a task, switch to the board, search. WRITTEN, NOT RUN: check the
-# steps on first run (docs/09 section 9.8). Needs a signed-in test account, as tasks.yaml.
+# Phase 4 flow: Browse, create a project, switch to the board, add a section, search. Needs the test account, emptied
+# first (scripts/reset-e2e-account.mjs). Run by ios-smoke.yml; results are in docs/09 section 9.8.
 # __APP_ID__ is replaced with the bundle id, as in smoke.yaml.
 appId: __APP_ID__
 ---
@@ -19,6 +19,11 @@ appId: __APP_ID__
       - hideKeyboard
       - tapOn:
           id: 'login-submit'
+      # The first sign-in downloads the account's data, which takes longer than the default wait.
+      - extendedWaitUntil:
+          visible:
+            id: 'screen-today'
+          timeout: 60000
 - assertVisible:
     id: 'screen-today'
 - tapOn:
@@ -27,23 +32,36 @@ appId: __APP_ID__
     id: 'screen-browse'
 - takeScreenshot: 20-browse
 # A new project
+- scrollUntilVisible:
+    element:
+      id: 'browse-create-project'
+    direction: DOWN
 - tapOn:
     id: 'browse-create-project'
 - assertVisible:
     id: 'screen-project-form'
 - tapOn:
     id: 'project-name'
+# iOS shows a one-time "swipe to type" intro over the keyboard on a fresh simulator: dismiss it if present.
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
 - inputText: 'Garden'
-- hideKeyboard
 - tapOn:
     id: 'project-save'
 - assertVisible:
     id: 'screen-browse'
 # Open it, switch to the board, add a section
+- scrollUntilVisible:
+    element: 'Garden.*'
+    direction: DOWN
 - tapOn: 'Garden.*'
 - assertVisible:
     id: 'screen-project'
-- tapOn: 'Board'
+- tapOn:
+    id: 'project-view-board'
 - takeScreenshot: 21-board
 - tapOn:
     id: 'board-add-section'
@@ -53,7 +71,8 @@ appId: __APP_ID__
 - tapOn:
     id: 'section-save'
 - assertVisible: 'To do'
-- back
+- tapOn:
+    id: 'header-back'
 # Search
 - tapOn:
     id: 'browse-search'
@@ -62,5 +81,5 @@ appId: __APP_ID__
 - tapOn:
     id: 'search-input'
 - inputText: 'Garden'
-- assertVisible: 'Garden'
+- assertVisible: 'Project Garden' # the project result, not the text just typed
 - takeScreenshot: 22-search
