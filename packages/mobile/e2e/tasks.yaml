@@ -15,13 +15,27 @@ appId: __APP_ID__
     commands:
       - tapOn:
           id: 'have-account'
-      - tapOn: 'Email'
+      # By id: on iOS the text 'Email' is the caption above the field, and tapping that does not focus it.
+      - tapOn:
+          id: 'login-email'
+      # iOS shows a one-time "swipe to type" intro over the keyboard on a fresh simulator: dismiss it if present.
+      - runFlow:
+          when:
+            visible: 'Continue'
+          commands:
+            - tapOn: 'Continue'
       - inputText: ${E2E_EMAIL}
-      - tapOn: 'Password'
+      - tapOn:
+          id: 'login-password'
       - inputText: ${E2E_PASSWORD}
       - hideKeyboard
+      - takeScreenshot: 00-login
       - tapOn:
           id: 'login-submit'
+      # iOS may offer to save the password, on top of the app.
+      - tapOn:
+          text: 'Not Now'
+          optional: true
       # The first sign-in downloads the account's data, which takes longer than the default wait.
       - extendedWaitUntil:
           visible:

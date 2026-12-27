@@ -200,6 +200,12 @@ describe('Login', () => {
     expect(screen.getByText('Email or password is incorrect.')).toBeTruthy();
   });
 
+  it('the fields carry the ids the end-to-end flows type into', async () => {
+    await show(<LoginScreen />);
+    expect(screen.getByTestId('login-email')).toBe(screen.getByLabelText('Email'));
+    expect(screen.getByTestId('login-password')).toBe(screen.getByLabelText('Password'));
+  });
+
   it('links to forgot password', async () => {
     await show(<LoginScreen />);
     await press('forgot-password');

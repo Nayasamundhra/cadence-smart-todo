@@ -70,6 +70,7 @@ export function LoginScreen() {
           keyboardType="email-address"
           textContentType="emailAddress"
           returnKeyType="next"
+          testID="login-email"
         />
         <PasswordInput
           label="Password"
@@ -78,6 +79,7 @@ export function LoginScreen() {
           autoComplete="current-password"
           returnKeyType="done"
           onSubmitEditing={() => void submit()}
+          testID="login-password"
         />
       </View>
       {failure ? (
