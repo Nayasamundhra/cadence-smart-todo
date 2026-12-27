@@ -37,15 +37,21 @@ appId: __APP_ID__
             - takeScreenshot: 00-login
             # Return submits the form. (Hiding the keyboard on iOS also pressed Return, and then reported a failure.)
             - pressKey: Enter
-            # iOS may offer to save the password, on top of the app.
+            # The first sign-in downloads the account's data, which can take a while. Meanwhile iOS may offer to save
+            # the password at any moment, on top of the app, and that hides the app from Maestro: keep dismissing it.
+            - repeat:
+                times: 8
+                while:
+                  notVisible:
+                    id: 'screen-today|login-error'
+                commands:
+                  - tapOn:
+                      text: 'Not Now'
+                      optional: true
+            # The offer can also come just after Today appears.
             - tapOn:
                 text: 'Not Now'
                 optional: true
-            # The first sign-in downloads the account's data, which takes longer than the default wait.
-            - extendedWaitUntil:
-                visible:
-                  id: 'screen-today|login-error'
-                timeout: 60000
             - runFlow:
                 when:
                   visible:

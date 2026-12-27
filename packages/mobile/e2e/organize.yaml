@@ -1,4 +1,4 @@
-# Phase 4 flow: Browse, create a project, switch to the board, add a section, search. Needs the test account, emptied
+# Phase 4 flow: Browse, create a project, search for it, switch to the board, add a section. Needs the test account, emptied
 # first (scripts/reset-e2e-account.mjs). Run by ios-smoke.yml; results are in docs/09 section 9.8.
 # __APP_ID__ is replaced with the bundle id, as in smoke.yaml.
 appId: __APP_ID__
@@ -34,15 +34,21 @@ appId: __APP_ID__
             - takeScreenshot: 00-login
             # Return submits the form. (Hiding the keyboard on iOS also pressed Return, and then reported a failure.)
             - pressKey: Enter
-            # iOS may offer to save the password, on top of the app.
+            # The first sign-in downloads the account's data, which can take a while. Meanwhile iOS may offer to save
+            # the password at any moment, on top of the app, and that hides the app from Maestro: keep dismissing it.
+            - repeat:
+                times: 8
+                while:
+                  notVisible:
+                    id: 'screen-today|login-error'
+                commands:
+                  - tapOn:
+                      text: 'Not Now'
+                      optional: true
+            # The offer can also come just after Today appears.
             - tapOn:
                 text: 'Not Now'
                 optional: true
-            # The first sign-in downloads the account's data, which takes longer than the default wait.
-            - extendedWaitUntil:
-                visible:
-                  id: 'screen-today|login-error'
-                timeout: 60000
             - runFlow:
                 when:
                   visible:
@@ -78,30 +84,6 @@ appId: __APP_ID__
     id: 'project-save'
 - assertVisible:
     id: 'screen-browse'
-# Open it, switch to the board, add a section
-- scroll
-- tapOn: 'Garden.*'
-- assertVisible:
-    id: 'screen-project'
-- tapOn:
-    id: 'project-view-board'
-- takeScreenshot: 21-board
-# The "Add section" column can be mostly off the right edge.
-- scrollUntilVisible:
-    element:
-      id: 'board-add-section'
-    direction: RIGHT
-- tapOn:
-    id: 'board-add-section'
-- tapOn:
-    id: 'section-name'
-- inputText: 'To do'
-- tapOn:
-    id: 'section-save'
-- assertVisible: 'To do, 0 tasks' # the column heading's accessibility label
-- takeScreenshot: 21-board-section
-- tapOn:
-    id: 'header-back'
 # Search
 - tapOn:
     id: 'browse-search'
@@ -111,4 +93,31 @@ appId: __APP_ID__
     id: 'search-input'
 - inputText: 'Garden'
 - assertVisible: 'Project Garden' # the project result, not the text just typed
-- takeScreenshot: 22-search
+- takeScreenshot: 21-search
+- tapOn:
+    id: 'header-back'
+- assertVisible:
+    id: 'screen-browse'
+# Open it, switch to the board, add a section
+- scroll
+- tapOn: 'Garden.*'
+- assertVisible:
+    id: 'screen-project'
+- tapOn:
+    id: 'project-view-board'
+- takeScreenshot: 22-board
+# The "Add section" column can be mostly off the right edge.
+# One long swipe: the board snaps back to its column when a swipe is shorter than half a column.
+- swipe:
+    start: '90%, 60%'
+    end: '5%, 60%'
+- takeScreenshot: 23-board-swiped
+- tapOn:
+    id: 'board-add-section'
+- tapOn:
+    id: 'section-name'
+- inputText: 'To do'
+- tapOn:
+    id: 'section-save'
+- assertVisible: 'To do, 0 tasks' # the column heading's accessibility label
+- takeScreenshot: 24-board-section
