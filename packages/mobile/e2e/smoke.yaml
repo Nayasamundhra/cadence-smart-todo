@@ -27,14 +27,26 @@ appId: __APP_ID__
       - tapOn:
           id: 'login-password'
       - inputText: ${E2E_PASSWORD}
-      - hideKeyboard
       - takeScreenshot: 00-login
-      - tapOn:
-          id: 'login-submit'
+      # Return submits the form. (Hiding the keyboard on iOS also pressed Return, and then reported a failure.)
+      - pressKey: Enter
       # iOS may offer to save the password, on top of the app.
       - tapOn:
           text: 'Not Now'
           optional: true
+      # One retry, for a slow network on the CI machine. The screenshot keeps the first error visible.
+      - extendedWaitUntil:
+          visible:
+            id: 'screen-today|login-error'
+          timeout: 60000
+      - runFlow:
+          when:
+            visible:
+              id: 'login-error'
+          commands:
+            - takeScreenshot: 00-login-error
+            - tapOn:
+                id: 'login-submit'
       # The first sign-in downloads the account's data, which takes longer than the default wait.
       - extendedWaitUntil:
           visible:

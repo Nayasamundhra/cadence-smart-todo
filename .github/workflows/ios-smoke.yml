@@ -73,6 +73,8 @@ jobs:
           LANG: en_US.UTF-8
         run: pod install
 
+      # Signed ad hoc ("-", no Apple account needed): in an unsigned app the Keychain refuses to store the session, so
+      # signing in fails after the server has accepted it.
       - name: Build Release app for the simulator
         working-directory: packages/mobile/ios
         env:
@@ -91,7 +93,9 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=YES \
             build | tail -n 40
 
       - name: Boot an iPhone simulator
@@ -173,6 +177,13 @@ jobs:
           xcrun simctl ui "$SIM_UDID" content_size accessibility-large
           maestro --device "$SIM_UDID" test maestro-out/gallery.yaml -e E2E_EMAIL="$E2E_EMAIL" -e E2E_PASSWORD="$E2E_PASSWORD" -e PREFIX=gallery-large-text             --test-output-dir maestro-out/gallery-large-text-results
           xcrun simctl ui "$SIM_UDID" content_size large
+
+      # Only lines about Keychain refusals: the full device log can hold typed text, and this repository is public.
+      - name: Show Keychain errors from the simulator
+        if: ${{ failure() && steps.maestro.outcome == 'success' }}
+        run: |
+          xcrun simctl spawn "$SIM_UDID" log show --last 30m --style compact \
+            --predicate 'eventMessage CONTAINS "-34018"' | tail -n 20 || true
 
       - name: Upload screenshots
         if: always()
