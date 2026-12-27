@@ -183,7 +183,7 @@ jobs:
         if: ${{ failure() && steps.maestro.outcome == 'success' }}
         run: |
           xcrun simctl spawn "$SIM_UDID" log show --last 30m --style compact \
-            --predicate 'eventMessage CONTAINS "-34018"' | tail -n 20 || true
+            --predicate 'process == "Cadence" AND eventMessage CONTAINS "-34018"' | tail -n 20 || true
 
       - name: Upload screenshots
         if: always()

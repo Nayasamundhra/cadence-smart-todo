@@ -3,55 +3,56 @@
 # so the product rename stays a one-line change in .env / app.config.ts.
 appId: __APP_ID__
 ---
-- launchApp:
-    clearState: true
-# Phase 3: the app opens on Welcome. Sign in with a test account that has finished onboarding
-# (pass `-e E2E_EMAIL=... -e E2E_PASSWORD=...`; the app must be built against a Supabase project).
-- runFlow:
-    when:
-      visible:
-        id: 'welcome'
+# Start again once if signing in fails (slow network, lost letters). 00-login-error.png shows that it happened.
+- retry:
+    maxRetries: 1
     commands:
-      - tapOn:
-          id: 'have-account'
-      # By id: on iOS the text 'Email' is the caption above the field, and tapping that does not focus it.
-      - tapOn:
-          id: 'login-email'
-      # iOS shows a one-time "swipe to type" intro over the keyboard on a fresh simulator: dismiss it if present.
-      - runFlow:
-          when:
-            visible: 'Continue'
-          commands:
-            - tapOn: 'Continue'
-      - inputText: ${E2E_EMAIL}
-      - tapOn:
-          id: 'login-password'
-      - inputText: ${E2E_PASSWORD}
-      - takeScreenshot: 00-login
-      # Return submits the form. (Hiding the keyboard on iOS also pressed Return, and then reported a failure.)
-      - pressKey: Enter
-      # iOS may offer to save the password, on top of the app.
-      - tapOn:
-          text: 'Not Now'
-          optional: true
-      # One retry, for a slow network on the CI machine. The screenshot keeps the first error visible.
-      - extendedWaitUntil:
-          visible:
-            id: 'screen-today|login-error'
-          timeout: 60000
+      - launchApp:
+          clearState: true
+      # Phase 3: the app opens on Welcome. Sign in with a test account that has finished onboarding
+      # (pass `-e E2E_EMAIL=... -e E2E_PASSWORD=...`; the app must be built against a Supabase project).
       - runFlow:
           when:
             visible:
-              id: 'login-error'
+              id: 'welcome'
           commands:
-            - takeScreenshot: 00-login-error
             - tapOn:
-                id: 'login-submit'
-      # The first sign-in downloads the account's data, which takes longer than the default wait.
-      - extendedWaitUntil:
-          visible:
-            id: 'screen-today'
-          timeout: 60000
+                id: 'have-account'
+            # By id: on iOS the text 'Email' is the caption above the field, and tapping that does not focus it.
+            - tapOn:
+                id: 'login-email'
+            # iOS shows a one-time "swipe to type" intro over the keyboard on a fresh simulator: dismiss it if present.
+            - runFlow:
+                when:
+                  visible: 'Continue'
+                commands:
+                  - tapOn: 'Continue'
+            # A slow simulator can lose letters typed while the keyboard is still sliding in.
+            - waitForAnimationToEnd
+            - inputText: ${E2E_EMAIL}
+            - tapOn:
+                id: 'login-password'
+            - inputText: ${E2E_PASSWORD}
+            - takeScreenshot: 00-login
+            # Return submits the form. (Hiding the keyboard on iOS also pressed Return, and then reported a failure.)
+            - pressKey: Enter
+            # iOS may offer to save the password, on top of the app.
+            - tapOn:
+                text: 'Not Now'
+                optional: true
+            # The first sign-in downloads the account's data, which takes longer than the default wait.
+            - extendedWaitUntil:
+                visible:
+                  id: 'screen-today|login-error'
+                timeout: 60000
+            - runFlow:
+                when:
+                  visible:
+                    id: 'login-error'
+                commands:
+                  - takeScreenshot: 00-login-error
+            - assertVisible:
+                id: 'screen-today'
 - assertVisible: 'Today'
 - takeScreenshot: 01-today
 - assertVisible:
