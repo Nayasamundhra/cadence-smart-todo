@@ -122,5 +122,11 @@ appId: __APP_ID__
 - inputText: 'To do'
 - tapOn:
     id: 'section-save'
+- waitForAnimationToEnd
+- takeScreenshot: 24-board-after-save
+# On iOS the board still shows "Add section" here, with the new column out of sight (ios-smoke run 66). Go back one column.
+- swipe:
+    start: '10%, 60%'
+    end: '95%, 60%'
+- takeScreenshot: 25-board-section
 - assertVisible: 'To do, 0 tasks' # the column heading's accessibility label
-- takeScreenshot: 24-board-section
