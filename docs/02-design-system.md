@@ -350,6 +350,10 @@ Where the build deviates from, or fills a gap in, the sections above, and why.
   Modal on Android (the keyboard covered the sheet), so `Sheet` lifts itself by the `Keyboard` event height
   via `bottomInset`, and `Input` switches to the library's `BottomSheetTextInput` while inside a sheet.
   **iOS keyboard behaviour with this approach is not yet verified** (both mechanisms may apply there).
+- **Sheet content is not one accessibility element.** `@gorhom/bottom-sheet` 5.2.14 sets `accessible` on the whole
+  content by default (label "Bottom Sheet"), which on iOS hides the fields and buttons inside from VoiceOver. `Sheet`
+  passes `accessible={false}`. Found from the library source after the iOS flow could not find a field in a sheet
+  (ios-smoke run 60); **not yet checked with VoiceOver itself**.
 - **Dialog buttons are stacked** (confirm on top). Side by side, "Delete task" was cut to "Delete ta…" at font
   scale 1.1.
 - **Switch thumb** is `text` coloured in dark mode: `surface` is near-black there and vanished on the track.

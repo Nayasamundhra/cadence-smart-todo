@@ -177,6 +177,11 @@ export function Sheet({
           {...(fittedSnapPoints
             ? { snapPoints: fittedSnapPoints, enableDynamicSizing: false }
             : { enableDynamicSizing: true })}
+          // By default the library makes the whole content one accessibility element ("Bottom Sheet"), and iOS then hides
+          // the fields and buttons inside it from VoiceOver. The content must stay reachable item by item.
+          accessible={false}
+          accessibilityLabel={null}
+          accessibilityRole={null}
           enablePanDownToClose
           enableContentPanningGesture={!scrollable}
           bottomInset={keyboardHeight}

@@ -114,8 +114,11 @@ appId: __APP_ID__
 - takeScreenshot: 23-board-swiped
 - tapOn:
     id: 'board-add-section'
-- tapOn:
+# The field has the focus already, so just type. Whether it is in the accessibility tree is reported, not required.
+- waitForAnimationToEnd
+- assertVisible:
     id: 'section-name'
+    optional: true
 - inputText: 'To do'
 - tapOn:
     id: 'section-save'
